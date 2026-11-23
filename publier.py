@@ -35,6 +35,7 @@ PAGES = {
     "decrocher-un-rdv-carrelage": os.path.join(ICI, "..", "decrocher-un-rdv", "variantes", "carrelage", "en_ligne", "index.html"),
     "decrocher-un-entretien": os.path.join(ICI, "..", "decrocher-un-rdv", "variantes", "entretien", "en_ligne", "index.html"),
     "grand-oral": os.path.join(ICI, "..", "grand-oral-en-ligne", "index.html"),
+    "fiche-missions-ntc": os.path.join(ICI, "..", "fiche-missions-ntc", "en_ligne", "index.html"),
 }
 
 
