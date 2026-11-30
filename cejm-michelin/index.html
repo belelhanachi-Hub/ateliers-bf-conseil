@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dossier Michelin · CEJM thème 5</title>
+<link rel="stylesheet" href="../cold-case-gifi/css/cc.css?v=m3">
+<style>
+.wrap{max-width:1180px}
+.mt{margin-top:22px}
+.topbar{position:static}
+/* Barre de statut */
+.statut{position:sticky;top:0;z-index:40;background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:8px 20px;font-size:14px}
+.st-item{display:flex;flex-direction:column;line-height:1.15}
+.st-item small{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--beige2)}
+.st-item .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+#st-treso.neg{color:#ffb3b3}
+.st-plan{flex:1;min-width:240px;font-size:13.5px;color:#e9e6df;margin:0}
+.st-plan.orange{color:#ffd28a;font-weight:700}.st-plan.rouge{color:#ffb3b3;font-weight:700}
+.btn-pause{background:var(--beige);color:var(--ink);border:1.5px solid var(--beige);border-radius:var(--r);padding:7px 14px;font-weight:700;font-size:14px}
+.btn-pause:hover{background:#fff}
+.pause-over{position:fixed;inset:0;z-index:350;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center}
+.pause-boite{max-width:560px}
+.pause-boite h2{font:400 clamp(60px,12vw,120px)/1 var(--fd);margin:6px 0 16px}
+.pause-boite .kick,.pause-boite .note{color:var(--beige2)}
+.pause-boite .btn.pri{background:var(--beige);color:var(--ink);border-color:var(--beige)}
+@media (max-width:700px){.statut{position:static}}
+/* Frise */
+.frise{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.fr{width:100%;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 4px;border:1px solid var(--line);border-radius:var(--r);background:var(--soft);color:var(--ink3);font-size:12px;line-height:1.2;text-align:center}
+.fr .n{font:400 22px/1 var(--fd)}.fr .t{font-size:11.5px}
+.fr .e{font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.fr[data-etat="ouverte"]{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink)}
+.fr[data-etat="fait"]{background:var(--okb);color:var(--ink);border:1.5px solid var(--ok)}
+.fr[data-etat="fait"] .e{color:var(--ok)}
+.fr[aria-current="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fr[aria-current="true"] .e{color:#fff}
+.fr:disabled{cursor:not-allowed;opacity:.7}
+@media (max-width:900px){.frise{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:480px){.frise{grid-template-columns:repeat(3,minmax(0,1fr))}.fr .t{display:none}}
+/* Titres, photos, logo */
+.titre-vue{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:22px}
+.titre-vue h1,.mis-titre h1{font:400 clamp(30px,4vw,44px)/1.05 var(--fd);margin:6px 0 8px;letter-spacing:-.01em}
+.p-tete{justify-content:space-between}
+.tete-logo{flex:none}
+.photo{margin:0;position:relative;background:var(--ink);overflow:hidden}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
+.photo figcaption{font-size:11.5px;color:var(--ink3);background:var(--paper);padding:4px 0 0}
+.photo figcaption a{color:var(--ink3)}
+.photo.sans img{display:none}
+.photo.bandeau img{aspect-ratio:1200/380;max-height:300px}
+.photo.une-photo{margin:12px 0 4px}
+.photo.une-photo img{aspect-ratio:16/7}
+.mis-tete{border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:6px}
+.mis-titre{padding-top:12px}
+.temps{font-size:14px;color:var(--ink2);margin:6px 0 0;font-variant-numeric:tabular-nums}
+.temps.retard{color:var(--warn);font-weight:700}
+.logo-mich{display:inline-flex;align-items:center;background:#fff;padding:4px 8px;border-radius:var(--r);vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.logo-mich img{display:block;height:28px;width:auto}
+.logo-mich.petit img{height:16px}
+.logo-mich.moyen img{height:30px}
+.logo-mich.grand img{height:54px}
+.marque-texte{font:700 16px/1 var(--f);letter-spacing:.06em;padding:3px 6px;border:1.5px solid var(--ink);border-radius:var(--r)}
+.chemise .etiq .logo-mich,.chemise .etiq .marque-texte{margin-left:8px}
+.src{font-size:12.5px;color:var(--ink2);font-style:italic}
+/* Cours */
+.cours{background:var(--beige3);border:1px solid var(--beige2);padding:18px 22px}
+.cours.decouverte{border:2px solid var(--ink)}
+.cours .etiq{display:block;font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);font-weight:700;margin-bottom:10px}
+.cours.decouverte .etiq{color:var(--ink)}
+/* Questions */
+.consigne{color:var(--ink2);margin-bottom:12px}
+.items{display:grid;gap:12px}
+.item{border:1px solid var(--line);border-left:4px solid var(--line2);padding:12px 14px;background:#fff}
+.item.juste{border-left-color:var(--ok)}.item.faux{border-left-color:var(--err)}
+.enonce{font-weight:700;margin:0 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1.5px solid var(--ink);background:#fff;border-radius:var(--r);padding:8px 12px;font-size:14.5px;text-align:left}
+.opt:hover:not(:disabled){background:var(--beige3)}
+.opt.choisie{background:var(--errb);border-color:var(--err)}
+.opt.bonne{background:var(--okb);border-color:var(--ok);font-weight:700}
+.opt:disabled{cursor:default;color:var(--ink)}
+.expl{margin:10px 0 0;font-size:14.5px}
+.item.juste .expl b{color:var(--ok)}.item.faux .expl b{color:var(--err)}
+.ch{display:block;margin:0 0 12px}
+.ch .lab,.lab{display:block;font-size:14px;font-weight:700;margin-bottom:5px}
+.ch input[type=text],.ch textarea,select,.form-ligne input{width:100%;padding:8px 10px;border:1.5px solid var(--line2);border-radius:var(--r);background:#fff;font-size:15px}
+.ch textarea{resize:vertical;min-height:70px}
+.ch input:focus,.ch textarea:focus,select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 2px var(--beige)}
+.note{font-size:13px;color:var(--ink3)}
+/* Coffre */
+.coffre{background:var(--ink);color:#fff;padding:22px 24px;border-radius:var(--r)}
+.coffre .h-sec{color:#fff}
+.coffre-tete{display:flex;gap:14px;align-items:flex-start}
+.cadenas{font-size:34px;line-height:1}
+.slots{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.slot{width:52px;height:60px;display:flex;align-items:center;justify-content:center;font:400 34px/1 var(--fd);background:#2a2a28;border:2px dashed #6b6b66;border-radius:var(--r);color:#8c8c86}
+.slot.plein{background:var(--beige);color:var(--ink);border:2px solid var(--beige)}
+.defs{list-style:none;counter-reset:d;padding:0;margin:0;display:grid;gap:10px}
+.def{counter-increment:d;background:#fff;color:var(--ink);border-radius:var(--r);padding:12px 14px 12px 50px;position:relative}
+.def::before{content:counter(d);position:absolute;left:14px;top:12px;font:400 24px/1 var(--fd)}
+.def.ok{background:var(--okb)}
+.def-t{font-weight:700;margin:0 0 3px}
+.def-i{font-size:13px;color:var(--ink2);margin:0 0 8px}
+.def-r{margin:0;color:var(--ok);font-weight:700}
+.def-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.def-f input{flex:1;min-width:180px;padding:7px 10px;border:1.5px solid var(--line2);border-radius:var(--r);font-size:15px}
+.def-m{font-size:13px;color:var(--err);font-weight:700}
+.mot-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.mot-f input{font:700 24px/1 "Courier New",Courier,monospace;letter-spacing:.2em;text-transform:uppercase;padding:10px 14px;border:2px solid var(--beige);border-radius:var(--r);width:240px;background:#fff;color:var(--ink)}
+.coffre .btn.pri{background:var(--beige);color:var(--ink);border-color:var(--beige)}
+.coffre .msg{color:#ffb3b3;font-weight:700;min-height:1.3em}
+.secours{border-top:1px solid #4a4a46;margin-top:14px;padding-top:12px}
+.secours .lib-sec{color:var(--beige2)}
+.secours-btns{display:flex;flex-wrap:wrap;gap:8px}
+.coffre .note{color:#bdbdb6}
+.resultat{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:16px}
+.coffre .tampon{background:transparent}
+.coffre .tampon.vert{color:#7fd6a5;border-color:#7fd6a5}
+.coffre .tampon:not(.vert){color:#ffb3b3;border-color:#ffb3b3}
+/* Breaking news */
+.breaking-bloc{background:#fff;border:2px solid var(--err);padding:0 20px 14px;position:relative}
+.breaking-bloc h2{font:400 26px/1.15 var(--fd);margin:12px 0 8px}
+.bk-bandeau{background:var(--err);color:#fff;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:6px 20px;margin:0 -20px;font-size:13px}
+.bk-bandeau.grand{font-size:clamp(26px,5vw,48px);letter-spacing:.08em;padding:14px 24px;margin:0 -28px}
+.bk-logo{position:absolute;right:16px;top:40px}
+.bk-over,.gage-over{position:fixed;inset:0;z-index:300;background:rgba(21,21,21,.85);display:flex;align-items:center;justify-content:center;padding:16px}
+.bk-boite{background:#fff;max-width:760px;width:100%;padding:0 28px 22px;border:3px solid var(--err);max-height:92vh;overflow:auto;animation:bk-in .5s ease-out}
+.bk-boite h2{font:400 clamp(26px,4vw,40px)/1.1 var(--fd);margin:8px 0 12px}
+.bk-ligne{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.bk-heure{font-weight:700;font-variant-numeric:tabular-nums}
+.bk-q{font-size:18px;background:var(--beige3);padding:10px 14px}
+@keyframes bk-in{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
+/* Gage */
+.gage-boite{background:#fff;max-width:720px;width:100%;padding:20px 26px;border-top:6px solid var(--ink);max-height:92vh;overflow:auto;animation:bk-in .4s ease-out}
+.g-tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.g-tete h2{font:400 32px/1.1 var(--fd);margin:0;flex:1}
+.g-chrono{font:700 30px/1 var(--f);font-variant-numeric:tabular-nums;border:2px solid var(--ink);padding:6px 12px;border-radius:var(--r)}
+.g-chrono.urgent{color:var(--err);border-color:var(--err)}
+.g-regle{color:var(--ink2);margin:10px 0 14px}
+.g-corps{margin-bottom:12px}
+.g-secret{background:var(--beige3);border:1px dashed var(--ink3);padding:12px 16px;margin-bottom:14px}
+.g-lecteur{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin:0}
+.g-mot{font:400 40px/1.1 var(--fd);margin:6px 0}
+.g-interdits{margin:4px 0 8px;color:var(--err)}
+.g-ana{font:700 30px/1.3 "Courier New",Courier,monospace;letter-spacing:.06em;margin:4px 0 14px;word-break:break-all}
+.g-phrase{font-size:19px;min-height:2.6em;background:var(--beige3);padding:10px 14px;margin:0 0 12px}
+.g-mots{display:flex;flex-wrap:wrap;gap:6px}
+.g-mots .btn:disabled{opacity:.25}
+.g-serie,.g-vf{margin-bottom:12px}
+.g-serie .opt,.g-vf .opt{margin:0 6px 6px 0}
+.g-actions{display:flex;gap:10px}
+.g-res{font-size:17px;min-height:1.4em}
+.g-res.ok b{color:var(--ok)}.g-res.ko b{color:var(--err)}
+.g-res .btn{margin-top:10px}
+/* Accueil */
+.une-mini{background:#fff;border:1px solid var(--line2);padding:18px 22px}
+.une-mini .u-tete{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px double var(--ink);padding-bottom:8px;gap:10px;flex-wrap:wrap}
+.une-mini .u-nom{font:400 28px/1 var(--fd)}
+.une-mini .u-date{font:700 12px var(--f);text-transform:uppercase;letter-spacing:.12em;color:var(--ink2)}
+.une-mini .u-titre{font:400 clamp(26px,3vw,34px)/1.05 var(--fd);margin:10px 0 10px}
+.une-mini .u-rappel{border-left:3px solid var(--ink);background:var(--beige3);padding:8px 12px;font-weight:700}
+.une-mini .u-fictif{font-size:12px;color:var(--ink3);margin:8px 0 0}
+.form-cab{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 18px;margin-top:12px}
+.coche{display:flex;gap:8px;align-items:center;font-weight:700;margin:10px 0 14px}
+.coche input{width:20px;height:20px}
+.regles li{margin-bottom:8px}
+.h-mini{font-size:15px;margin:4px 0 8px}
+table.cc td.g{color:var(--ok);font-weight:700}
+table.cc td.p{color:var(--err);font-weight:700}
+.msg{min-height:1.3em;font-weight:700;color:var(--err)}
+.msg.ok{color:var(--ink)}
+.envoi{border-left:4px solid var(--ink)}
+.formateur{background:var(--soft)}
+.form-ligne{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.form-ligne label{display:flex;flex-direction:column;font-size:13px;font-weight:700;gap:4px}
+.form-ligne input{width:180px}
+.sauve{font-size:12px;color:var(--ink3)}.sauve.ko{color:var(--err);font-weight:700}
+.alerte{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:400;background:var(--err);color:#fff;padding:12px 18px;border-radius:var(--r);max-width:min(680px,92vw);font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+/* Impression de secours */
+#impression{display:none}
+@media print{
+  body.imprime > *:not(#impression){display:none!important}
+  body.imprime #impression{display:block;font:10.5pt/1.4 Arial,sans-serif;color:#000}
+  #impression h2{font-size:14pt;border-bottom:1.5px solid #000;margin-top:16pt;break-after:avoid}
+  #impression table{border-collapse:collapse;width:100%;margin:4pt 0 10pt;font-size:9pt}
+  #impression th,#impression td{border:1px solid #bbb;padding:3pt 4pt;text-align:left;vertical-align:top}
+  #impression tr{break-inside:avoid}
+  #impression .lab-i{font-weight:700;color:#444;font-size:9pt;margin:6pt 0 1pt}
+  #impression .gris{color:#555;font-size:9pt}
+  #impression .enc{border:1px solid #aaa;padding:6pt 10pt;background:#f4f2ed}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="tb-logo" href="../"><img src="../cold-case-gifi/img/bf-conseil.png" alt="BF Conseil"></a>
+  <div class="tb-t"><b>Dossier Michelin</b>CEJM · BTS GPME · Thème 5, les mutations du travail</div>
+</header>
+<div id="statut" class="statut" hidden>
+  <div class="st-item"><small>Cabinet</small><span class="v" id="st-eq"></span></div>
+  <div class="st-item"><small>Trésorerie</small><span class="v" id="st-treso"></span></div>
+  <div class="st-item"><small>Chrono · <span id="st-reste"></span></small><span class="v" id="st-chrono"></span></div>
+  <p class="st-plan" id="st-plan" aria-live="polite"></p>
+  <button type="button" class="btn-pause" id="b-pause">⏸ Pause</button>
+</div>
+<main class="wrap">
+  <nav aria-label="Les étapes du jeu"><ul class="frise" id="frise"></ul></nav>
+  <div id="vue"></div>
+</main>
+<footer class="pied">
+  <span id="etat-sauve" class="sauve"></span> ·
+  Dossier Michelin · CEJM, BTS GPME · Belel Hanachi, BF Conseil · Faits réels et sourcés, vérifiés le 30 novembre 2026. Derrière les chiffres, il y a des salariés : on analyse des décisions et des règles, avec respect.
+  <span class="mention">Les marques et logos cités appartiennent à leurs titulaires. Usage d'illustration pédagogique, sans lien avec l'entreprise citée. Photos d'illustration libres de droits (Unsplash), sans lien avec Michelin. Aucune donnée n'est envoyée à un serveur. · <button type="button" class="lien" id="b-raz">Tout effacer sur cet ordinateur</button></span>
+</footer>
+<div id="alerte" class="alerte" role="alert" hidden></div>
+<div id="impression"></div>
+<script src="js/donnees.js?v=m3"></script>
+<script src="js/secret.js?v=m3"></script>
+<script src="js/pdf.js?v=m3"></script>
+<script src="js/app.js?v=m3"></script>
+</body>
+</html>
