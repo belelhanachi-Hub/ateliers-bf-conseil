@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Formateur · Securitas Est lyonnais · RDDC Bloc 3</title>
+<link rel="stylesheet" href="../cold-case-gifi/css/cc.css?v=s1">
+<link rel="stylesheet" href="css/rddc.css?v=s1">
+<style>
+body{font-size:18px;background:#f3f3f0}
+.porte{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.porte form{background:#fff;border-top:6px solid var(--ink);padding:28px 32px;max-width:460px;width:100%}
+.porte input{font:700 24px/1 "Courier New",monospace;letter-spacing:.15em;padding:10px 14px;border:2px solid var(--ink);width:100%;margin:10px 0}
+.haut{position:sticky;top:0;z-index:50;background:var(--ink);color:#fff;display:grid;grid-template-columns:auto 1fr auto;gap:8px 28px;align-items:center;padding:10px 22px}
+.h-heure{font:700 42px/1 var(--f);font-variant-numeric:tabular-nums}
+.h-mil{min-width:0}
+.h-phase{font:400 clamp(22px,2.4vw,34px)/1.1 var(--fd)}
+.h-suiv{font-size:15px;color:var(--beige2);margin-top:4px}
+.h-reste{font:700 50px/1 var(--f);font-variant-numeric:tabular-nums;text-align:right}
+.h-reste.urgent{color:#ffcf8a}
+.barre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 22px;background:#2a2a28}
+.barre .btn{padding:6px 12px;font-size:14px;background:#2a2a28;color:#fff;border-color:#77756f}
+.barre .btn[aria-pressed="true"]{background:var(--beige);color:var(--ink);border-color:var(--beige)}
+.barre .sep{flex:1}
+.f-main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;max-width:1500px;margin:0 auto;padding:22px}
+@media (max-width:1000px){.f-main{grid-template-columns:1fr}}
+.f-titre{font:400 clamp(34px,4vw,56px)/1.05 var(--fd);margin:4px 0 16px}
+.f-grand{font-size:clamp(20px,2vw,26px);line-height:1.4}
+.f-cons{font-size:clamp(19px,1.8vw,24px);line-height:1.45;padding-left:26px}
+.f-cons li{margin-bottom:6px}
+.f-lien{font-size:22px;background:#fff;border:2px solid var(--ink);padding:10px 16px;word-break:break-all}
+.f-deux{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:1000px){.f-deux{grid-template-columns:1fr}}
+.f-regle{background:var(--beige3);border-left:4px solid var(--ink);padding:12px 16px;margin:16px 0;font-size:19px}
+.f-eqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:10px 0}
+.f-eq{background:#fff;border:1px solid var(--line2);padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:18px}
+.f-eq-n{font:400 34px/1 var(--fd)}
+.f-eq .absent{text-decoration:line-through;color:var(--ink3)}
+.ech{border:1px solid var(--line2);background:#fff;padding:4px 8px;text-align:left;border-radius:var(--r);font-size:16px}
+.ech.sel{background:var(--ink);color:#fff}
+.f-notions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:16px 0}
+.f-notions .btn.dec{border-style:dashed}
+.f-notions.grandes .btn{flex-direction:column;align-items:flex-start;font-size:17px}
+.f-notions.grandes small{font-weight:400;font-size:12.5px;color:var(--ink3)}
+.geant{font-size:22px;padding:16px 26px}
+.code-zone{margin:22px 0}
+.code-geant{font:700 clamp(70px,12vw,170px)/1 "Courier New",monospace;letter-spacing:.12em;text-align:center;margin:20px 0}
+.f-code .over-boite,.f-notion .over-boite,.f-bn .over-boite{max-width:1100px;font-size:21px}
+.f-notion h2{font-size:clamp(36px,4vw,54px)}
+.f-bn .over-boite{border:3px solid var(--err);padding-top:0}
+.f-bn .bk-bandeau{margin:0 -28px 12px}
+.f-bn h2{font:400 clamp(30px,4vw,48px)/1.1 var(--fd)}
+.tirage{display:grid;gap:10px;margin:14px 0}
+.tg-l{background:#fff;border:1px solid var(--line2);border-left:6px solid var(--ink);padding:12px 16px;font-size:clamp(19px,1.8vw,25px)}
+.tg-r{display:block;font-size:12.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+.tg-s{display:block;font-size:16px;color:var(--ink2)}
+.tg-act{display:flex;flex-direction:column}
+.f-chrono{font:700 clamp(90px,13vw,190px)/1 var(--f);font-variant-numeric:tabular-nums;text-align:center;background:var(--ink);color:#fff;padding:18px;border-radius:var(--r)}
+.f-chrono.urgent{color:#ffcf8a}
+.rp{font-size:clamp(19px,1.8vw,24px);padding-left:26px}
+.rp li{margin-bottom:16px}
+.rp-q{font-weight:700;margin-bottom:6px}
+.rp-r{background:var(--okb);border-left:5px solid var(--ok);padding:10px 14px;font-size:.9em}
+.rp-r ul{margin:0;padding-left:20px}
+.f-pause{text-align:center;background:var(--ink);color:#fff;padding:40px 20px;border-radius:var(--r)}
+.f-pause p:first-child{font:400 44px/1.1 var(--fd)}
+.f-pause-c{font:700 120px/1 var(--f);font-variant-numeric:tabular-nums}
+.f-pause .note{color:var(--beige2);font-size:18px}
+.palm-saisie{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin:10px 0}
+.palm-saisie label{display:flex;flex-direction:column;font-size:15px;font-weight:700}
+.palm-saisie input{font-size:20px;padding:6px 10px;border:1.5px solid var(--ink)}
+.palm{list-style:none;padding:0;display:grid;gap:10px}
+.palm li{display:grid;grid-template-columns:60px 1fr auto;gap:2px 16px;align-items:center;background:#fff;border:2px solid var(--ink);padding:12px 18px;font-size:24px;animation:pm-in .6s ease-out}
+.palm li.premier{background:var(--beige);font-size:28px}
+.pm-r{font:400 48px/1 var(--fd);grid-row:span 2}
+.pm-n{font-size:16px;color:var(--ink2);grid-column:2}
+.pm-t{font-weight:700;grid-row:1;grid-column:3}
+.pm-d{font-size:14px;color:var(--ink3);grid-column:3}
+@keyframes pm-in{from{transform:translateY(-16px) scale(.97)}to{transform:none}}
+.lecons{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:1000px){.lecons{grid-template-columns:1fr}}
+.lecon{background:#fff;border-top:5px solid var(--ink);padding:16px 18px;font-size:20px}
+.lc-n{display:block;font:400 54px/1 var(--fd)}
+.lecon b{font-size:26px}
+.cote{display:flex;flex-direction:column;gap:16px}
+.cote .bloc{padding:14px 16px}
+.tl{list-style:none;margin:0;padding:0;font-size:14px}
+.tl li button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:4px 8px}
+.tl li.passe{opacity:.45}
+.tl li.cours button{background:var(--ink);color:#fff;border-left-color:var(--beige)}
+.tl li.vu button{border-left-color:var(--acc)}
+.tl-h{font-variant-numeric:tabular-nums;font-weight:700;min-width:44px}
+.tl-c{font-style:normal;font-size:11px;background:var(--beige);color:var(--ink);padding:1px 5px;border-radius:3px}
+.warn{color:var(--err);font-weight:700;font-size:14px}
+.sc{width:100%;border-collapse:collapse;font-size:16px}
+.sc th{text-align:left;width:40px}.sc-v{font-weight:700;width:46px;font-variant-numeric:tabular-nums}
+.sc-b{border:1px solid var(--line2);background:#fff;padding:3px 6px;margin:2px;font-size:13px;border-radius:3px}
+.apercu{background:#dbe5ff;padding:8px 12px;font-size:15px}
+.pres{columns:2;font-size:16px}
+.pres .coche{margin:4px 0}
+#e-noms{width:100%;font:16px/1.5 var(--f);padding:8px;border:1.5px solid var(--line2)}
+.no-proj-btn .btn,.no-proj .btn{opacity:.75}
+</style>
+</head>
+<body>
+<div class="porte" id="porte">
+  <form id="porte-f">
+    <div class="kick">Réservé au formateur</div>
+    <h1 class="f-titre" style="font-size:34px">Securitas, agence Est lyonnais</h1>
+    <p>Atelier RDDC 2027 · Bloc 3. Entrez votre code formateur.</p>
+    <input type="password" id="porte-code" autocomplete="off" aria-label="Code formateur">
+    <button class="btn pri" type="submit">Ouvrir</button>
+    <p class="msg" id="porte-m" role="status"></p>
+  </form>
+</div>
+<div id="appli" hidden>
+  <div class="haut">
+    <div class="h-heure" id="h-heure">--:--:--</div>
+    <div class="h-mil"><div class="h-phase" id="h-phase"></div><div class="h-suiv" id="h-suiv"></div></div>
+    <div class="h-reste" id="h-reste"></div>
+  </div>
+  <div class="barre">
+    <button type="button" class="btn" data-onglet="atelier" aria-pressed="true">Atelier</button>
+    <button type="button" class="btn" data-onglet="equipes" aria-pressed="false">Équipes</button>
+    <button type="button" class="btn" data-onglet="notions" aria-pressed="false">Notions</button>
+    <button type="button" class="btn" data-onglet="reglages" aria-pressed="false">Réglages</button>
+    <span class="sep"></span>
+    <button type="button" class="btn" id="c-moins" title="Raccourcir la phase en cours de 2 minutes">−2 min</button>
+    <button type="button" class="btn" id="c-plus" title="Allonger la phase en cours de 2 minutes ; la suite se resserre">+2 min</button>
+    <button type="button" class="btn" id="c-fin" title="Terminer la phase en cours maintenant">Phase suivante ▶</button>
+    <button type="button" class="btn" id="c-plein">Plein écran</button>
+  </div>
+  <div class="onglet" id="o-atelier">
+    <div class="f-main">
+      <main id="f-vue"></main>
+      <aside class="cote">
+        <div class="bloc"><p class="lib-sec">Le plan · cliquez pour un aperçu</p><div id="f-plan"></div></div>
+        <div class="bloc"><p class="lib-sec">Points de scène</p><div id="f-scene"></div></div>
+      </aside>
+    </div>
+  </div>
+  <div class="onglet wrap" id="o-equipes" hidden></div>
+  <div class="onglet wrap" id="o-notions" hidden></div>
+  <div class="onglet wrap" id="o-reglages" hidden></div>
+</div>
+<div id="alerte" class="alerte" role="alert" hidden></div>
+<script src="js/commun.js?v=s1"></script>
+<script src="js/donnees.js?v=s1"></script>
+<script src="js/secret.js?v=s1"></script>
+<script src="js/formateur.js?v=s1"></script>
+</body>
+</html>
