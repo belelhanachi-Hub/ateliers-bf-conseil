@@ -169,17 +169,18 @@
     var t = F.tirages[ev], e = ev[0] === "e";
     if (!F.equipes.length) return '<p class="msg">Formez d\'abord les équipes (onglet « Équipes »).</p>';
     if (!t) return '<p><button type="button" class="btn pri geant" data-tirer="' + ev + '">🎲 Tirer au sort ' + (e ? "l'entretien" : "la réunion") + " n° " + ev[1] + "</button></p>";
+    // 1re ligne : ceux qui passent (grandes cartes) ; 2e ligne : ceux qui observent ou jugent
     var h = '<div class="tirage">';
     if (e) {
       var P = D.profils[t.cand.profil];
-      h += '<div class="tg-l"><span class="tg-r">Recruteur</span><b>' + esc(t.rec.nom) + "</b> · " + eqLib(t.rec.eq) + '<span class="tg-s">Service RH : ' + esc(membresPresents(t.rec.eq).filter(function (n) { return n !== t.rec.nom; }).join(", ") || "-") + "</span></div>";
-      h += '<div class="tg-l"><span class="tg-r">Candidat</span><b>' + esc(t.cand.nom) + "</b> · " + eqLib(t.cand.eq) + '<span class="tg-s">joue ' + esc(P.nom) + " (carte de l'équipe " + (t.cand.eq + 1) + ") · ses coéquipiers : mission D" + (t.candC ? " et mission C" : "") + "</span></div>";
-      t.obs.forEach(function (o) { h += '<div class="tg-l"><span class="tg-r">Observateurs</span><b>' + eqLib(o.eq) + "</b> · " + o.m.map(function (m) { return MIS[m]; }).join(" + ") + "</div>"; });
+      h += '<div class="tg-duo"><div class="tg-l fort"><span class="tg-r">Recruteur</span><b>' + esc(t.rec.nom) + "</b> · " + eqLib(t.rec.eq) + '<span class="tg-s">Service RH : ' + esc(membresPresents(t.rec.eq).filter(function (n) { return n !== t.rec.nom; }).join(", ") || "-") + "</span></div>";
+      h += '<div class="tg-l fort"><span class="tg-r">Candidat</span><b>' + esc(t.cand.nom) + "</b> · " + eqLib(t.cand.eq) + '<span class="tg-s">joue ' + esc(P.nom) + " (carte de l'équipe " + (t.cand.eq + 1) + ") · ses coéquipiers : mission D" + (t.candC ? " et mission C" : "") + "</span></div></div>";
+      h += '<div class="tg-obs">' + t.obs.map(function (o) { return '<div class="tg-l"><span class="tg-r">Observateurs</span><b>' + eqLib(o.eq) + '</b><span class="tg-s">' + o.m.map(function (m) { return MIS[m]; }).join(" + ") + "</span></div>"; }).join("") + "</div>";
     } else {
-      h += '<div class="tg-l"><span class="tg-r">Animent</span><b>' + eqLib(t.anim.eq) + "</b> · " + esc(t.anim.noms.join(", ")) + "</div>";
-      h += '<div class="tg-l"><span class="tg-r">Commerciaux</span><span class="tg-act">' + t.acteurs.map(function (a) { return "<span><b>" + esc(nomPerso(a.perso)) + "</b> → " + esc(a.nom) + " (" + eqLib(a.eq) + ")</span>"; }).join("") + "</span></div>";
-      if (t.absents.length) h += '<div class="tg-l"><span class="tg-r">En rendez-vous client</span>' + esc(t.absents.map(nomPerso).join(", ")) + ' <span class="tg-s">non joués, mais à traiter par les animateurs</span></div>';
-      t.jury.forEach(function (j) { h += '<div class="tg-l"><span class="tg-r">Jury</span><b>' + eqLib(j.eq) + "</b> · " + j.r.map(function (r) { return r === "A" ? "jury A · la grille E2" : "jury B · temps de parole et ordre du jour"; }).join(" + ") + "</div>"; });
+      h += '<div class="tg-duo reu"><div class="tg-l fort"><span class="tg-r">Animent</span><b>' + eqLib(t.anim.eq) + '</b><span class="tg-s">' + esc(t.anim.noms.join(", ")) + "</span></div>";
+      h += '<div class="tg-l fort"><span class="tg-r">Commerciaux</span><span class="tg-act">' + t.acteurs.map(function (a) { return "<span><b>" + esc(nomPerso(a.perso)) + "</b> → " + esc(a.nom) + " (" + eqLib(a.eq) + ")</span>"; }).join("") + "</span></div></div>";
+      h += '<div class="tg-obs">' + t.jury.map(function (j) { return '<div class="tg-l"><span class="tg-r">Jury</span><b>' + eqLib(j.eq) + '</b><span class="tg-s">' + j.r.map(function (r) { return r === "A" ? "jury A · la grille E2" : "jury B · temps de parole et ordre du jour"; }).join(" + ") + "</span></div>"; }).join("") +
+        (t.absents.length ? '<div class="tg-l"><span class="tg-r">En rendez-vous client</span><b>' + esc(t.absents.map(nomPerso).join(", ")) + '</b><span class="tg-s">non joué(s), à traiter quand même par les animateurs</span></div>' : "") + "</div>";
     }
     return h + '</div><p class="no-proj"><button type="button" class="btn petit" data-tirer="' + ev + '">Refaire le tirage</button></p>';
   }
@@ -190,9 +191,17 @@
     if (!Fs) return;
     var P = plan(), cur = courante(P), vue = apercu ? phaseParId(P, apercu) || cur : cur, ph = vue.ph;
     $("#f-vue").innerHTML = (apercu ? '<p class="apercu">Aperçu de « ' + esc(ph.nom) + ' » · <button type="button" class="lien" data-apercu="">revenir à la phase en cours</button></p>' : "") + ecran(ph, vue, P);
+    majCadre(P, cur);
+    majHaut();
+  }
+  // Frise d'avancement, plan détaillé (tiroir) et points de scène
+  function majCadre(P, cur) {
+    $("#f-frise").innerHTML = friseHTML(P, cur);
     $("#f-plan").innerHTML = planHTML(P, cur);
     $("#f-scene").innerHTML = sceneHTML();
-    majHaut();
+    $(".f-main").classList.toggle("avec-plan", !!F.tiroir);
+    $("#tiroir").hidden = !F.tiroir;
+    $("#c-plan").setAttribute("aria-pressed", String(!!F.tiroir));
   }
   function planHTML(P, cur) {
     var h = '<ol class="tl">';
@@ -206,10 +215,10 @@
     return h;
   }
   function sceneHTML() {
-    if (!F.equipes.length) return '<p class="note">Les équipes ne sont pas encore formées.</p>';
-    return '<table class="sc"><tbody>' + F.equipes.map(function (e, i) {
-      return "<tr><th>É" + (i + 1) + '</th><td class="sc-v">' + (F.scene[i + 1] || 0) + '</td><td><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="10">+10</button><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="20">+20</button><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="-10">−10</button></td></tr>';
-    }).join("") + "</tbody></table>";
+    if (!F.equipes.length) return '<div class="sc-zone"><p class="note">Les équipes ne sont pas encore formées.</p></div>';
+    return '<div class="sc-zone"><table class="sc"><tbody>' + F.equipes.map(function (e, i) {
+      return "<tr><th>Équipe " + (i + 1) + '</th><td class="sc-v">' + (F.scene[i + 1] || 0) + '</td><td><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="10">+10</button><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="20">+20</button><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="-10">−10</button></td></tr>';
+    }).join("") + "</tbody></table></div>";
   }
   function codeBouton(n) {
     if (!n) return "";
@@ -217,33 +226,66 @@
   }
   function notionsBoutons(ph) {
     var l = notionsDe(ph); if (!l.length) return "";
-    return '<div class="f-notions"><span class="lib-sec">Afficher une notion</span>' + l.map(function (n) { var N = D.notions[n]; return '<button type="button" class="btn petit' + (N.dec ? " dec" : "") + '" data-notion="' + n + '">' + esc(N.titre) + "</button>"; }).join("") + "</div>";
+    return '<div class="f-panneau"><p class="lib-sec">Afficher une notion au tableau</p><div class="f-notions">' + l.map(function (n) { var N = D.notions[n]; return '<button type="button" class="btn' + (N.dec ? " dec" : "") + '" data-notion="' + n + '">' + esc(N.titre) + "</button>"; }).join("") + "</div></div>";
   }
-  function listeCons(ph) { var c = consignes(ph); return c.length ? '<ul class="f-cons">' + c.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""; }
+  function listeCons(ph, titre) { var c = consignes(ph); return c.length ? (titre ? '<p class="lib-sec">' + titre + "</p>" : "") + '<ul class="f-cons">' + c.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""; }
+  function compteHTML(x) { return '<div class="f-compte"><span class="lib-sec">Temps restant</span><span class="fc-v" data-fin="' + x.fin + '"></span><span class="fc-f">fin à ' + hm(x.fin) + "</span></div>"; }
+  function enTete(ph, x) { return '<header class="f-tete"><div class="kick">' + (x.debut ? hm(x.debut) + " - " + hm(x.fin) : "") + '</div><h1 class="f-titre">' + esc(ph.nom) + "</h1></header>"; }
+  // Le programme de l'après-midi, en grandes étapes (heures recalculées si le plan bouge)
+  var GROUPES = [["lanc", "Accueil"], ["prep", "Préparer l'entretien"], ["e1", "Entretien n° 1"], ["e2", "Entretien n° 2"], ["ana", "Tableau d'analyse"], ["prepr", "Préparer la réunion"], ["pause", "Pause"], ["r1", "Réunion n° 1"], ["r2", "Réunion n° 2"], ["fin", "Palmarès et débrief"]];
+  function groupeDe(id) {
+    if (id === "point") return "r1";
+    if (id === "palm" || id === "debr") return "fin";
+    if (id === "anar") return "ana";
+    var m = /^(e1|e2|r1|r2)/.exec(id); return m ? m[1] : id;
+  }
+  function groupes(P) {
+    var l = GROUPES.map(function (g) { return { id: g[0], nom: g[1], debut: null, fin: null }; });
+    P.tout.forEach(function (x) { var g = l.filter(function (y) { return y.id === groupeDe(x.ph.id); })[0]; if (!g) return; if (g.debut == null || x.debut < g.debut) g.debut = x.debut; if (g.fin == null || x.fin > g.fin) g.fin = x.fin; });
+    return l;
+  }
+  function friseHTML(P, cur) {
+    var gc = groupeDe(cur.ph.id), t = now();
+    return '<ol class="ff">' + groupes(P).map(function (g) {
+      var etat = g.id === gc ? "cours" : g.fin <= t ? "passe" : "";
+      return '<li class="' + etat + '"><span class="ff-h">' + hm(g.debut) + '</span><span class="ff-n">' + esc(g.nom) + "</span></li>";
+    }).join("") + "</ol>";
+  }
+  function accueilHTML(ph, P, avant) {
+    var regles = ["Une équipe = un ordinateur, 3 personnes au plus.", "Un code projeté ici ouvre chaque étape.", "Un PDF à la fin de chaque étape.", "Au tirage, chacun peut passer : recruteur, candidat, animateur, commercial.", "Les cartes secrètes ne se montrent pas.", "Les fiches notions donnent le cours pour rédiger."];
+    // le programme est dans la frise du haut : pas de doublon ici, pour tout faire tenir sur un écran
+    var h = '<div class="af">' +
+      '<div class="af-hero"><div class="kick">RDDC 2027 · Bloc 3 · Manager les équipes commerciales · Épreuves E1 et E2</div><h1 class="af-titre">Securitas, agence Est lyonnais</h1><p class="af-sous">Recruter, puis animer : un après-midi pour s\'entraîner aux deux épreuves, sur un même cas.</p>' +
+      (avant ? '<p class="af-debut">L\'atelier commence à ' + hm(aHeure(F.debut)) + "</p>" : "") + "</div>" +
+      '<div class="af-cartes">' +
+      '<section class="af-carte"><p class="lib-sec">Votre mission</p><p>' + esc(D.cas.vous) + '</p><p class="af-avril"><b>En avril, à l\'examen :</b> E1, un entretien de recrutement de 20 minutes ; E2, une réunion d\'équipe de 20 minutes, à trois.</p></section>' +
+      '<section class="af-carte"><p class="lib-sec">Les règles</p><ul class="af-regles">' + regles.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></section>" +
+      "</div>" +
+      '<div class="af-eq"><p class="lib-sec">Les équipes · choisissez votre numéro sur votre écran</p>' + equipesHTML() + "</div>" +
+      '<div class="af-bas' + (avant ? " seul" : "") + '">' + lienHTML() + (avant ? "" : codeBouton(ph.code)) + "</div>" +
+      "</div>";
+    return h;
+  }
   function ecran(ph, x, P) {
-    var h = '<div class="kick">' + (x.debut ? hm(x.debut) + " - " + hm(x.fin) : "") + "</div><h1 class=\"f-titre\">" + esc(ph.nom) + "</h1>";
-    if (ph.type === "avant") {
-      h += '<p class="f-grand">L\'atelier commence à ' + hm(aHeure(F.debut)) + ".</p>" + lienHTML() + equipesHTML();
-    } else if (ph.type === "lancement") {
-      h += '<div class="f-deux"><div><p class="f-grand">' + esc(D.cas.vous) + "</p>" + listeCons(ph) + lienHTML() + '</div><div>' + equipesHTML() + "</div></div>" +
-        '<div class="f-regle"><b>En avril, à l\'examen :</b> E1, un entretien de recrutement de 20 minutes ; E2, une réunion d\'équipe de 20 minutes, à trois. Aujourd\'hui, on s\'entraîne aux deux sur un même cas. Le timing est projeté ici ; à chaque reprise en main, un code ouvre l\'étape suivante.</div>' + codeBouton(ph.code);
-    } else if (ph.type === "travail" || ph.type === "marge") {
-      h += listeCons(ph) + notionsBoutons(ph);
-      if (ph.id === "prepr") h += '<p><button type="button" class="btn" data-bn>📰 Afficher la Breaking news</button></p>';
-      if (ph.type === "marge") h += '<p class="f-grand">En avance : missions bonus (onglet « + » de vos écrans), 20 points chacune.</p>';
+    if (ph.type === "avant") return accueilHTML(ph, P, true);
+    if (ph.type === "lancement") return accueilHTML(ph, P, false);
+    var h = enTete(ph, x);
+    if (ph.type === "travail" || ph.type === "marge") {
+      h += '<div class="f-grille"><div>' + listeCons(ph, "Ce que vous faites") + (ph.type === "marge" ? '<p class="f-grand">En avance : missions bonus (onglet « + » de vos écrans), 20 points chacune.</p>' : "") + "</div><div>" + compteHTML(x) +
+        (ph.id === "prepr" ? '<p><button type="button" class="btn grand" data-bn>📰 Afficher la Breaking news</button></p>' : "") + notionsBoutons(ph) + "</div></div>";
     } else if (ph.type === "tirage") {
-      if (ph.rep) h += repriseHTML(ph.rep);
-      h += listeCons(ph) + tirageHTML(ph.ev) + codeBouton(ph.code);
+      if (ph.rep) h += '<div class="f-grille"><div>' + repriseHTML(ph.rep) + '</div><div class="f-droite">' + codeBouton(ph.code) + listeCons(ph, "Ensuite") + "</div></div>" + tirageHTML(ph.ev);
+      else h += listeCons(ph) + tirageHTML(ph.ev) + codeBouton(ph.code);
     } else if (ph.type === "scene") {
-      h += '<div class="f-chrono" data-fin="' + x.fin + '"></div>' + tirageHTML(ph.ev) + listeCons(ph);
+      h += '<div class="f-grille scene"><div><div class="f-chrono" data-fin="' + x.fin + '"></div>' + listeCons(ph) + "</div><div>" + tirageHTML(ph.ev) + "</div></div>";
     } else if (ph.type === "verdict" || ph.type === "questions") {
-      h += listeCons(ph) + notionsBoutons(ph);
+      h += '<div class="f-grille"><div>' + listeCons(ph, "Ce que vous faites") + "</div><div>" + compteHTML(x) + notionsBoutons(ph) + "</div></div>";
     } else if (ph.type === "reprise") {
-      h += '<p class="f-grand">Je reprends la main : 2 ou 3 questions, puis le code de la suite.</p>' + repriseHTML(ph.ev) + notionsBoutons(ph) + codeBouton(ph.code);
+      h += '<p class="f-grand">Je reprends la main : 2 ou 3 questions, puis le code de la suite.</p><div class="f-grille"><div>' + repriseHTML(ph.ev) + '</div><div class="f-droite">' + codeBouton(ph.code) + '<div class="f-panneau no-proj"><p class="lib-sec">Points de scène</p>' + sceneHTML() + "</div>" + notionsBoutons(ph) + "</div></div>";
     } else if (ph.type === "pause") {
-      h += '<div class="f-pause"><p>Reprise à ' + hm(aHeure(D.plan.pause_fin)) + '</p><p class="f-pause-c" data-fin="' + x.fin + '"></p><p class="note">Vos écrans gardent votre travail. Au retour : tirage de la réunion n° 1.</p></div>';
+      h = '<div class="f-pause"><p class="kick">Pause obligatoire</p><p class="fp-t">Reprise à ' + hm(aHeure(D.plan.pause_fin)) + '</p><p class="f-pause-c" data-fin="' + x.fin + '"></p><p class="fp-n">Vos écrans gardent votre travail. Au retour : tirage de la réunion n° 1.</p></div>';
     } else if (ph.type === "palmares") {
-      h += listeCons(ph) + palmaresHTML();
+      h += '<div class="f-grille"><div>' + listeCons(ph) + palmaresHTML() + '</div><div><div class="f-panneau no-proj"><p class="lib-sec">Points de scène</p>' + sceneHTML() + "</div></div></div>";
     } else if (ph.type === "debrief") {
       h += debriefHTML();
     } else if (ph.type === "fin") {
@@ -253,11 +295,11 @@
   }
   function lienHTML() {
     var u = location.href.replace(/formateur\.html.*$/, "").replace(/[?#].*$/, "");
-    return '<p class="f-lien">Le lien des équipes : <b>' + esc(u) + "</b></p>";
+    return '<div class="f-lien"><span class="lib-sec">Le lien des équipes</span><b>' + esc(u) + "</b></div>";
   }
   function equipesHTML() {
     if (!F.equipes.length) return '<p class="note no-proj">Équipes pas encore formées : onglet « Équipes ».</p>';
-    return '<div class="f-eqs">' + F.equipes.map(function (e, i) { return '<div class="f-eq"><span class="f-eq-n">' + (i + 1) + "</span>" + e.map(function (n) { return '<span class="' + (present(n) ? "" : "absent") + '">' + esc(n) + "</span>"; }).join("") + "</div>"; }).join("") + "</div>";
+    return '<div class="f-eqs">' + F.equipes.map(function (e, i) { return '<div class="f-eq"><span class="f-eq-n">Équipe ' + (i + 1) + '</span><span class="f-eq-m">' + e.map(function (n) { return '<span class="' + (present(n) ? "" : "absent") + '">' + esc(n) + "</span>"; }).join("") + "</span></div>"; }).join("") + "</div>";
   }
   function repriseHTML(id) {
     var R = (Fs.reprises || {})[id] || [];
@@ -320,7 +362,7 @@
     // la Breaking news à 15 minutes de la préparation de réunion
     if (cur.ph.id === "prepr" && cur.ph.bn && !F.bnvu && t - cur.debut >= cur.ph.bn * 60000) { F.bnvu = true; sauver(); montrerBN(); }
   }
-  function rendreSansHaut() { var P = plan(), cur = courante(P); $("#f-vue").innerHTML = ecran(cur.ph, cur, P); $("#f-plan").innerHTML = planHTML(P, cur); $("#f-scene").innerHTML = sceneHTML(); }
+  function rendreSansHaut() { var P = plan(), cur = courante(P); $("#f-vue").innerHTML = ecran(cur.ph, cur, P); majCadre(P, cur); }
 
   /* ---------- Superpositions : notion, code, Breaking news ---------- */
   function over(html, cls) {
@@ -350,7 +392,8 @@
     if (b.hasAttribute("data-code")) { var n = +b.getAttribute("data-code"); F.codes[n] = now(); sauver(); over('<p class="kick">Code de la suite n° ' + n + '</p><p class="code-geant">' + esc(Fs.codes[n - 1]) + '</p><p class="f-grand">Tapez-le dans le cadre noir « Le formateur reprend la main », en bas de votre écran.</p>', "f-code"); return; }
     if (b.hasAttribute("data-rev")) { F.revele[b.getAttribute("data-rev")] = true; sauver(); rendre(); return; }
     if (b.hasAttribute("data-tirer")) { var e = b.getAttribute("data-tirer"); if (F.tirages[e] && !confirm("Refaire le tirage ? Le précédent sera remplacé.")) return; if (e[0] === "e") tirerEntretien(e); else tirerReunion(e); return; }
-    if (b.hasAttribute("data-sc")) { var k = b.getAttribute("data-sc"); F.scene[k] = (F.scene[k] || 0) + +b.getAttribute("data-n"); sauver(); $("#f-scene").innerHTML = sceneHTML(); return; }
+    if (b.hasAttribute("data-sc")) { var k = b.getAttribute("data-sc"); F.scene[k] = (F.scene[k] || 0) + +b.getAttribute("data-n"); sauver(); $$(".sc-zone").forEach(function (z) { z.outerHTML = sceneHTML(); }); return; }
+    if (b.id === "c-plan") { F.tiroir = !F.tiroir; sauver(); rendre(); return; }
     if (b.hasAttribute("data-palm")) { revelerPalmares(); return; }
     if (b.hasAttribute("data-bn")) { montrerBN(); return; }
     if (b.id === "c-plus") { ajuster(2); return; }
