@@ -58,30 +58,6 @@
     return { ph: { id: "fin", nom: "Fin de l'atelier", type: "fin" }, debut: t, fin: t };
   }
   var apercu = null; // id de phase affichée hors du temps réel
-
-  /* ---------- Les consignes de chaque phase (ce que font les étudiants) ---------- */
-  var CONS = {
-    lanc: ["Une équipe = un ordinateur, 3 personnes au plus. Ouvrez le lien ci-dessous.", "Choisissez votre numéro d'équipe (affiché ici), écrivez vos noms.", "Tapez le code de lancement quand je l'affiche."],
-    prep: ["Lisez la fiche de poste et le brief RH.", "Quiz « Avez-vous le droit ? » : corrigé tout de suite.", "Le kit du recruteur : 3 critères, 3 questions STAR, accueil, conclusion.", "Votre personnage de candidat : carte secrète, ne la montrez pas.", "À la fin : PDF n° 1."],
-    e1t: ["Tirage au sort : le recruteur et le candidat.", "Tapez le code ; choisissez votre rôle sur votre écran.", "Tout le monde lit le CV du candidat."],
-    e2t: ["Tirage au sort : le recruteur et le candidat.", "Choisissez votre rôle sur votre écran.", "Tout le monde lit le CV du candidat."],
-    scene_e: ["Le recruteur mène l'entretien : 8 minutes.", "Le service RH remplit la grille de décision en direct.", "Les observateurs remplissent leur mission (A, B ou C) et cherchent le cas particulier du candidat."],
-    verdict_e: ["Recruteurs : la décision, prise avec le service RH, et 2 preuves.", "Observateurs : votre mission, le cas particulier (validé une fois), le point fort et l'axe de progrès.", "Candidat : mission D.", "Téléchargez le PDF de l'étape."],
-    ana: ["Calculez le tableau : taux d'atteinte, écart, taux de transformation, totaux.", "Le diagnostic : une force, un point de vigilance, une action par personne.", "Vos 3 constats chiffrés.", "À la fin : PDF n° 4."],
-    prepr: ["Les 6 rubriques de l'écrit E2 : ressources, forces → tâches, objectifs, outils et inclusion, préconisation, ordre du jour.", "À 15 minutes : Breaking news sur vos écrans.", "Votre support se génère tout seul : testez « Projeter ».", "À 15h00 : PDF n° 5, puis pause."],
-    scene_r: ["L'équipe qui anime : 15 minutes, avec son support.", "Les commerciaux jouent leur carte secrète.", "Jury A : la grille E2. Jury B : le temps de parole et l'ordre du jour."],
-    questions_r: ["Le jury A pose ses 2 questions ; les 3 animateurs répondent, chacun à son tour."],
-    verdict_r: ["Animateurs : l'auto-débrief.", "Commerciaux : votre objectif caché a-t-il été traité ?", "Jurys : complétez vos grilles.", "Téléchargez le PDF de l'étape."],
-    point: ["Deux questions sur votre préparation.", "Tirage au sort : l'équipe qui anime, les commerciaux, les jurys.", "Tapez le code, choisissez votre rôle ; les commerciaux lisent leur carte secrète (sans la montrer)."],
-    r2t: ["Tirage au sort : l'équipe qui anime, les commerciaux, les jurys.", "Les commerciaux lisent leur carte secrète (réunion n° 2 : plus difficile)."],
-    palm: ["Ouvrez l'étape « Bilan » : auto-évaluation, ce que vous retenez.", "Téléchargez le PDF final et envoyez-le.", "Donnez-moi votre total de points."]
-  };
-  function consignes(ph) {
-    if (ph.type === "scene") return ph.ev[0] === "e" ? CONS.scene_e : CONS.scene_r;
-    if (ph.type === "verdict") return ph.ev[0] === "e" ? CONS.verdict_e : CONS.verdict_r;
-    if (ph.type === "questions") return CONS.questions_r;
-    return CONS[ph.id] || [];
-  }
   function notionsDe(ph) {
     var e = ph.etape || (ph.ev === "e1" || ph.ev === "e2" ? "e1" : ph.ev === "r1" ? "r1" : ph.ev === "r2" ? "r2" : ph.ev === "ana" ? "ana" : ph.id === "palm" || ph.id === "debr" ? "bilan" : null);
     var et = D.etapes.filter(function (x) { return x.id === e; })[0];
@@ -165,43 +141,290 @@
   function eqLib(i) { return "équipe " + (i + 1); }
   var MIS = { A: "mission A · la grille", B: "mission B · les pièges", C: "mission C · la trame et le chrono" };
 
-  function tirageHTML(ev) {
+  /* =====================================================================
+   * Le mode diaporama : chaque phase = une ou plusieurs diapositives 16:9 (1600 × 900),
+   * dans le style du support de cours (titres en capitales espacées, cartes beiges,
+   * carte noire pour l'essentiel, bandeaux « Question » et « Réponse », pied BF Conseil).
+   * Flèches du clavier (ou télécommande) : diapositive suivante ou précédente dans la phase.
+   * ===================================================================== */
+  var ONGLETS = ["1. Recruter", "2. Analyser", "3. Préparer", "4. Animer"];
+  var GROUPES = [["lanc", "Accueil"], ["prep", "Préparer l'entretien"], ["e1", "Entretien n° 1"], ["e2", "Entretien n° 2"], ["ana", "Tableau d'analyse"], ["prepr", "Préparer la réunion"], ["pause", "Pause"], ["r1", "Réunion n° 1"], ["r2", "Réunion n° 2"], ["fin", "Palmarès et débrief"]];
+  function groupeDe(id) {
+    if (id === "point") return "r1";
+    if (id === "palm" || id === "debr") return "fin";
+    if (id === "anar") return "ana";
+    var m = /^(e1|e2|r1|r2)/.exec(id); return m ? m[1] : id;
+  }
+  function nomGroupe(id) { var g = GROUPES.filter(function (x) { return x[0] === groupeDe(id); })[0]; return g ? g[1] : ""; }
+  function ongletDe(id) { var g = groupeDe(id); return { prep: 0, e1: 0, e2: 0, ana: 1, prepr: 2, r1: 3, r2: 3 }[g]; }
+  function tagDe(id) {
+    var g = groupeDe(id);
+    if (g === "prep" || g === "e1" || g === "e2") return "E1 - C3.1";
+    if (g === "ana") return "E2 - C3.8";
+    if (g === "prepr") return "E2 - Écrit";
+    if (g === "r1" || g === "r2") return "E2 - Oral";
+    if (g === "pause") return "Pause";
+    if (id === "margeA" || id === "margeB") return "Bonus";
+    return "E1 et E2";
+  }
+  function numEv(ev) { return ev[1]; }
+
+  /* ---------- Briques de mise en page ---------- */
+  function carte(o) {
+    return '<div class="c' + (o.noir ? " noir" : "") + (o.cls ? " " + o.cls : "") + '">' + (o.k ? '<p class="c-k">' + o.k + "</p>" : "") + (o.t ? '<p class="c-t">' + o.t + "</p>" : "") + (o.p ? '<div class="c-p">' + o.p + "</div>" : "") + (o.html || "") + "</div>";
+  }
+  function grille(cartes, cols, cls) { return '<div class="g g' + cols + (cls ? " " + cls : "") + '">' + cartes.join("") + "</div>"; }
+  function compte(x, cls) { return carte({ noir: true, cls: "compte " + (cls || ""), k: "Temps restant", html: '<p class="cpt" data-fin="' + x.fin + '"></p><p class="cpt-f">fin à ' + hm(x.fin) + "</p>" }); }
+  function avecCompte(x, droite) { return '<div class="gc">' + compte(x) + '<div class="gc-d">' + droite + "</div></div>"; }
+  function barre(html) { return '<div class="d-rep">' + html + "</div>"; }
+  function question(html) { return '<div class="d-q">' + html + "</div>"; }
+  function btnCode(n, lib) { return n ? '<button type="button" class="d-bcode" data-code="' + n + '">🔑 ' + (lib || "Afficher le code de la suite") + " (n° " + n + ")</button>" : ""; }
+  function pills(ph) {
+    var l = notionsDe(ph).slice(0, 7); if (!l.length) return "";
+    return '<div class="d-pills"><span>Notions :</span>' + l.map(function (n) { return '<button type="button" data-notion="' + n + '">' + esc(D.notions[n].titre) + "</button>"; }).join("") + "</div>";
+  }
+  function lien() { return location.href.replace(/formateur\.html.*$/, "").replace(/[?#].*$/, ""); }
+  function finPhase(P, id) { var x = phaseParId(P, id); return x ? hm(x.debut) : ""; }
+
+  /* ---------- Les diapositives de chaque phase ---------- */
+  function couverture(info) {
+    var mots = ["Recruter", "Analyser", "Préparer", "Animer"];
+    return '<div class="couv"><div class="couv-g">' + mots.map(function (m, i) { return '<p class="cv-mot"><span>' + (i + 1) + "</span>" + m + "</p>"; }).join("") + "</div>" +
+      '<div class="couv-d"><p class="cv-k">Bloc 3 · RDDC 2027</p><h1 class="cv-t">Securitas, agence Est lyonnais</h1><p class="cv-s">Recruter, puis animer</p>' + (info ? '<p class="cv-i">' + info + "</p>" : "") + "</div></div>";
+  }
+  function diaposAccueil(ph, x, P, avant) {
+    var d = [];
+    d.push({ couv: couverture(avant ? "L'atelier commence à " + hm(aHeure(F.debut)) : "Atelier de 3 heures · " + hm(aHeure(F.debut)) + " - " + hm(aHeure(D.plan.fin))), tag: "Bloc 3" });
+    if (!avant) {
+      d.push({ titre: "Votre mission", sous: "Vous êtes le <b>directeur commercial</b> de l'agence Securitas Est lyonnais, arrivé le mois dernier.",
+        corps: grille([
+          carte({ noir: true, k: "L'agence (fictive)", t: "Saint-Priest", p: "6 <b>chargés d'affaires</b> et 1 assistante ADV. Des <b>commerces</b>, des <b>PME</b>, des <b>sites logistiques</b>. On vend l'<b>installation</b> et l'<b>abonnement</b> de télésurveillance." }),
+          carte({ k: "Mission 1", t: "Recruter", p: "Un <b>7e chargé d'affaires</b> pour le Nord-Isère.<br><b>2 entretiens</b> tirés au sort, <b>8 minutes</b> chacun." }),
+          carte({ k: "Mission 2", t: "Animer", p: "La <b>réunion de rentrée du T4</b> : analyser les résultats, préparer, puis <b>2 réunions</b> de 15 minutes." })
+        ], 3),
+        bas: question("<b>Question :</b> Et à l'examen, en avril ?") + barre("<b>Réponse :</b> E1, un entretien de 20 min ; E2, une réunion de 20 min à trois. Aujourd'hui, on s'entraîne aux deux.") });
+      d.push({ titre: "Les règles du jeu", sous: "Une équipe = <b>un ordinateur</b>, 3 personnes au plus.",
+        corps: grille([
+          carte({ k: "Le code", t: "Une étape, un code", p: "Un <b>code projeté ici</b> ouvre chaque étape." }),
+          carte({ k: "Le PDF", t: "Une étape, un PDF", p: "Un <b>PDF à la fin de chaque étape</b>, puis le PDF final à envoyer." }),
+          carte({ noir: true, k: "Le tirage", t: "Chacun peut passer", p: "<b>Recruteur</b>, <b>candidat</b>, <b>animateur</b> ou <b>commercial</b> : les autres observent, avec une mission." }),
+          carte({ k: "Les cartes secrètes", t: "On ne les montre pas", p: "Les autres doivent <b>deviner</b> le cas particulier." })
+        ], 4),
+        bas: barre("Les <b>fiches notions</b>, en haut de chaque étape, donnent le cours et une phrase à compléter.") });
+    }
+    d.push({ titre: "Les équipes", sous: "Choisissez <b>votre numéro</b> sur votre écran, écrivez vos noms.",
+      corps: F.equipes.length ? grille(F.equipes.map(function (e, i) { return carte({ cls: "eq", k: "Équipe " + (i + 1), html: '<p class="eq-n">' + e.map(function (n) { return '<span class="' + (present(n) ? "" : "absent") + '">' + esc(n) + "</span>"; }).join("") + "</p>" }); }), Math.min(5, Math.max(3, F.equipes.length)), "eqs") : carte({ k: "À faire", t: "Formez les équipes", p: "Onglet « Équipes » de la barre du haut." }),
+      bas: question("<b>Le lien :</b> " + esc(lien())) + (avant ? "" : barre(btnCode(ph.code, "Afficher le code de lancement"))) });
+    return d;
+  }
+  var CARTES = {
+    prep: { titre: "Préparer l'entretien", sous: "15 minutes pour préparer <b>les deux rôles</b> : le recruteur et le candidat.", cols: 2, cartes: [
+      ["1 · Le dossier", "Lisez la <b>fiche de poste</b> et le <b>brief RH</b>."], ["2 · Le quiz", "<b>Avez-vous le droit ?</b> 9 questions, corrigées tout de suite."],
+      ["3 · Le kit recruteur", "<b>3 critères</b>, <b>3 questions STAR</b>, l'accueil, la conclusion."], ["4 · Le personnage", "Votre <b>carte secrète</b> de candidat : ne la montrez pas."]],
+      bas: "À la fin : <b>PDF n° 1</b>. Au tirage, n'importe lequel d'entre vous peut passer.", notions: ["trame", "star", "interdit"] },
+    ana: { titre: "Le tableau d'analyse", sous: "Des chiffres aux constats : <b>qui est où</b>, et <b>pourquoi</b> ?", cols: 3, cartes: [
+      ["1 · Calculer", "<b>Taux d'atteinte</b>, <b>écart</b>, <b>taux de transformation</b> : corrigés à chaque saisie."], ["2 · Diagnostiquer", "Pour chacun : une <b>force</b>, un <b>point de vigilance</b>, une <b>action</b>."],
+      ["3 · Conclure", "<b>3 constats chiffrés</b> : ils ouvriront votre réunion."]],
+      large: ["Les formules", "Atteinte = <b>réalisé ÷ objectif × 100</b> · Écart = <b>réalisé − objectif</b> · Transformation = <b>contrats ÷ devis × 100</b>"],
+      bas: "À la fin : <b>PDF n° 4</b>. Attention au signe de l'écart : <b>négatif</b> sous l'objectif.", notions: ["kpi"] },
+    prepr: { titre: "Préparer la réunion", sous: "Les <b>6 rubriques</b> de l'écrit E2 : votre support se génère tout seul.", cols: 3, cartes: [
+      ["1 · Ressources", "Effectif, <b>compétences</b>, <b>outils</b>."], ["2 · Qui fait quoi", "<b>Forces → tâches</b>, une ligne par membre."], ["3 · Objectifs T4", "Répartir l'<b>objectif du T4</b>, annoncé en cours de route."],
+      ["4 · Outils et inclusion", "Outils, <b>rituels</b>, un <b>cadre inclusif</b>."], ["5 · Préconisation", "Un membre, <b>GROW</b>, en <b>tête-à-tête</b>."], ["6 · Ordre du jour", "<b>15 min</b>, chacun anime <b>au moins 3 min</b>."]],
+      notions: ["smart", "reunion", "delicat"] },
+    marge: { titre: "En avance ? Les missions bonus", sous: "<b>20 points</b> chacune : onglet « + » de vos écrans.", cols: 3, cartes: [
+      ["Bonus 1 · LinkedIn", "Le <b>post</b> qui annonce le recrutement (C3.6)."], ["Bonus 2 · La charte", "La <b>charte numérique</b> de l'agence (C3.5)."], ["Bonus 3 · Le RACI", "L'<b>appel d'offres</b> d'une plateforme logistique (C3.2)."]] }
+  };
+  function diaposTravail(ph, x, P) {
+    var k = CARTES[ph.type === "marge" ? "marge" : ph.id], d = [];
+    var cartes = k.cartes.map(function (c) { return carte({ k: c[0], p: c[1] }); });
+    var droite = grille(cartes, k.cols) + (k.large ? carte({ noir: false, cls: "large", k: k.large[0], p: k.large[1] }) : "");
+    var bas = k.bas || "";
+    if (ph.id === "prepr") bas = "À " + hm(x.debut + (ph.bn || 15) * 60000) + " : <b>Breaking news</b>. À " + hm(x.fin) + " : <b>PDF n° 5</b>, puis pause. " + '<button type="button" class="d-bmini" data-bn>📰 Breaking news</button>';
+    d.push({ titre: k.titre, sous: k.sous, corps: ph.type === "marge" ? grille(cartes, k.cols) : avecCompte(x, droite), pills: pills(ph), bas: bas ? barre(bas) : "" });
+    (k.notions || []).forEach(function (n) { d.push(diapoNotion(n)); });
+    return d;
+  }
+  function cartesTirage(ev, compact) {
     var t = F.tirages[ev], e = ev[0] === "e";
-    if (!F.equipes.length) return '<p class="msg">Formez d\'abord les équipes (onglet « Équipes »).</p>';
-    if (!t) return '<p><button type="button" class="btn pri geant" data-tirer="' + ev + '">🎲 Tirer au sort ' + (e ? "l'entretien" : "la réunion") + " n° " + ev[1] + "</button></p>";
-    // 1re ligne : ceux qui passent (grandes cartes) ; 2e ligne : ceux qui observent ou jugent
-    var h = '<div class="tirage">';
+    if (!F.equipes.length) return carte({ k: "À faire", t: "Formez les équipes", p: "Onglet « Équipes » de la barre du haut." });
+    if (!t) return '<div class="d-tirer"><button type="button" class="d-bgeant" data-tirer="' + ev + '">🎲 Tirer au sort ' + (e ? "l'entretien" : "la réunion") + " n° " + numEv(ev) + "</button></div>";
+    var haut, bas;
     if (e) {
       var P = D.profils[t.cand.profil];
-      h += '<div class="tg-duo"><div class="tg-l fort"><span class="tg-r">Recruteur</span><b>' + esc(t.rec.nom) + "</b> · " + eqLib(t.rec.eq) + '<span class="tg-s">Service RH : ' + esc(membresPresents(t.rec.eq).filter(function (n) { return n !== t.rec.nom; }).join(", ") || "-") + "</span></div>";
-      h += '<div class="tg-l fort"><span class="tg-r">Candidat</span><b>' + esc(t.cand.nom) + "</b> · " + eqLib(t.cand.eq) + '<span class="tg-s">joue ' + esc(P.nom) + " (carte de l'équipe " + (t.cand.eq + 1) + ") · ses coéquipiers : mission D" + (t.candC ? " et mission C" : "") + "</span></div></div>";
-      h += '<div class="tg-obs">' + t.obs.map(function (o) { return '<div class="tg-l"><span class="tg-r">Observateurs</span><b>' + eqLib(o.eq) + '</b><span class="tg-s">' + o.m.map(function (m) { return MIS[m]; }).join(" + ") + "</span></div>"; }).join("") + "</div>";
+      haut = [carte({ noir: true, k: "Recruteur · " + eqLib(t.rec.eq), t: esc(t.rec.nom), p: "Service RH : <b>" + esc(membresPresents(t.rec.eq).filter(function (n) { return n !== t.rec.nom; }).join(", ") || "-") + "</b>" }),
+        carte({ noir: true, k: "Candidat · " + eqLib(t.cand.eq), t: esc(t.cand.nom), p: "joue <b>" + esc(P.nom) + "</b>. Ses coéquipiers : <b>mission D</b>" + (t.candC ? " et <b>mission C</b>" : "") + "." })];
+      bas = t.obs.map(function (o) { return carte({ k: "Observateurs · " + eqLib(o.eq), p: o.m.map(function (m) { return "<b>" + MIS[m] + "</b>"; }).join("<br>") }); });
     } else {
-      h += '<div class="tg-duo reu"><div class="tg-l fort"><span class="tg-r">Animent</span><b>' + eqLib(t.anim.eq) + '</b><span class="tg-s">' + esc(t.anim.noms.join(", ")) + "</span></div>";
-      h += '<div class="tg-l fort"><span class="tg-r">Commerciaux</span><span class="tg-act">' + t.acteurs.map(function (a) { return "<span><b>" + esc(nomPerso(a.perso)) + "</b> → " + esc(a.nom) + " (" + eqLib(a.eq) + ")</span>"; }).join("") + "</span></div></div>";
-      h += '<div class="tg-obs">' + t.jury.map(function (j) { return '<div class="tg-l"><span class="tg-r">Jury</span><b>' + eqLib(j.eq) + '</b><span class="tg-s">' + j.r.map(function (r) { return r === "A" ? "jury A · la grille E2" : "jury B · temps de parole et ordre du jour"; }).join(" + ") + "</span></div>"; }).join("") +
-        (t.absents.length ? '<div class="tg-l"><span class="tg-r">En rendez-vous client</span><b>' + esc(t.absents.map(nomPerso).join(", ")) + '</b><span class="tg-s">non joué(s), à traiter quand même par les animateurs</span></div>' : "") + "</div>";
+      haut = [carte({ noir: true, k: "Animent · " + eqLib(t.anim.eq), t: esc(t.anim.noms.join(", ")) }),
+        carte({ noir: true, cls: "acteurs", k: "Les commerciaux", html: '<div class="c-p act">' + t.acteurs.map(function (a) { return "<span><b>" + esc(nomPerso(a.perso)) + "</b> → " + esc(a.nom) + " <i>(" + eqLib(a.eq) + ")</i></span>"; }).join("") + "</div>" })];
+      bas = t.jury.map(function (j) { return carte({ k: "Jury · " + eqLib(j.eq), p: j.r.map(function (r) { return r === "A" ? "<b>Jury A</b> · la grille E2" : "<b>Jury B</b> · temps de parole et ordre du jour"; }).join("<br>") }); });
+      if (t.absents.length) bas.push(carte({ k: "En rendez-vous client", p: "<b>" + esc(t.absents.map(nomPerso).join(", ")) + "</b> : non joué(s), à traiter quand même." }));
     }
-    return h + '</div><p class="no-proj"><button type="button" class="btn petit" data-tirer="' + ev + '">Refaire le tirage</button></p>';
+    if (compact) return '<div class="tg-col">' + haut.concat(bas).join("") + "</div>";
+    return '<div class="tg">' + grille(haut, 2, e ? "" : "reu") + grille(bas, Math.max(2, Math.min(4, bas.length)), "petit") + "</div>" + '<p class="d-refaire"><button type="button" data-tirer="' + ev + '">Refaire le tirage</button></p>';
+  }
+  function diapoTirage(ph, x) {
+    var e = ph.ev[0] === "e", n = numEv(ph.ev);
+    return { titre: (e ? "Entretien" : "Réunion") + " n° " + n + " · le tirage", sous: e ? "Le recruteur et le candidat ne sont <b>jamais de la même équipe</b>." : "Une équipe <b>anime</b>, des commerciaux <b>jouent leur carte</b>, les autres sont <b>jury</b>.",
+      corps: cartesTirage(ph.ev), bas: barre((e ? "Tapez le code, choisissez <b>votre rôle</b>, lisez le <b>CV du candidat</b>." : "Choisissez <b>votre rôle</b> ; les commerciaux lisent leur <b>carte secrète</b>, sans la montrer.") + " " + btnCode(ph.code)) };
+  }
+  function diaposScene(ph, x) {
+    var e = ph.ev[0] === "e", n = numEv(ph.ev);
+    return [{ titre: (e ? "Entretien" : "Réunion") + " n° " + n + " · " + (e ? "8" : "15") + " minutes", sous: e ? "Le <b>recruteur</b> mène l'entretien ; le <b>candidat</b> joue sa carte secrète." : "L'équipe <b>anime</b> avec son support ; les <b>commerciaux</b> jouent leur carte.",
+      corps: '<div class="sc2">' + carte({ noir: true, cls: "chrono", k: "Le chrono", html: '<p class="cpt geant" data-fin="' + x.fin + '"></p><p class="cpt-f">fin à ' + hm(x.fin) + "</p>" }) + cartesTirage(ph.ev, true) + "</div>",
+      bas: barre(e ? "Le <b>service RH</b> remplit la grille en direct ; les <b>observateurs</b> cherchent le cas particulier." : "Le <b>jury A</b> remplit la grille E2 ; le <b>jury B</b> mesure le <b>temps de parole</b>.") }];
+  }
+  function diaposVerdict(ph, x) {
+    var e = ph.ev[0] === "e", n = numEv(ph.ev);
+    var c = e ? [["Recruteurs", "La <b>décision</b>, prise avec le service RH, et <b>2 preuves</b>."], ["Observateurs", "Votre mission, le <b>cas particulier</b> (validé une fois), un point fort, un axe."], ["Candidat", "<b>Mission D</b> : le piège a-t-il été déjoué ?"]]
+      : [["Animateurs", "L'<b>auto-débrief</b> : ce qui a marché, ce que vous changeriez."], ["Commerciaux", "Votre <b>objectif caché</b> a-t-il été traité ?"], ["Jurys", "Complétez la <b>grille E2</b> et le <b>temps de parole</b>."]];
+    return [{ titre: (e ? "Entretien" : "Réunion") + " n° " + n + " · le verdict", sous: "Remplissez vos fiches avant la <b>reprise en main</b>.",
+      corps: avecCompte(x, grille(c.map(function (y) { return carte({ k: y[0], p: y[1] }); }), 1, "lignes")), pills: pills(ph), bas: barre("Téléchargez le <b>PDF de l'étape</b>.") }];
+  }
+  function diaposQuestions(ph, x) {
+    return [{ titre: "Réunion n° " + numEv(ph.ev) + " · les questions du jury", sous: "Le <b>jury A</b> pose ses 2 questions ; les <b>3 animateurs</b> répondent, chacun à son tour.",
+      corps: avecCompte(x, grille([carte({ noir: true, k: "À l'examen", t: "10 minutes", p: "de questions. Le jury évalue <b>chacun des trois</b> : partagez les réponses." }), carte({ k: "Le bon réflexe", t: "Répondre en 3 temps", p: "<b>Reformuler</b> la question, répondre <b>chiffres à l'appui</b>, relier à une <b>compétence</b>." })], 1, "lignes")),
+      pills: pills(ph) }];
+  }
+  function titreReprise(id) { return { e1: "Reprise en main · entretien n° 1", e2: "Reprise en main · entretien n° 2", ana: "Reprise en main · l'analyse", point: "Point formateur · la préparation", r1: "Reprise en main · réunion n° 1", r2: "Reprise en main · réunion n° 2" }[id] || "Reprise en main"; }
+  function reponseCorps(id, q) {
+    if (q.r === "PROFIL") {
+      var t = F.tirages[id];
+      if (!t) return carte({ k: "Réponse", p: "Pas de tirage enregistré pour cet entretien." });
+      var i = t.cand.profil, Z = Fs.profils[i];
+      return grille([carte({ noir: true, k: "Le cas particulier", t: esc(D.cas_particuliers[Fs.cas_profil[i]]), p: esc(D.profils[i].nom) + ", joué(e) par <b>" + esc(t.cand.nom) + "</b>" }), carte({ k: "Le secret", p: esc(Z.secret) }), carte({ k: "Le bon réflexe", p: esc(Z.reflexe) })], 3, "rep");
+    }
+    if (q.r === "COMMERCIAUX") {
+      var tr = F.tirages[id], niv = id === "r1" ? "n1" : "n2";
+      if (!tr) return carte({ k: "Réponse", p: "Pas de tirage enregistré pour cette réunion." });
+      var cs = tr.acteurs.map(function (a) { return carte({ k: esc(nomPerso(a.perso)) + " · " + esc(a.nom), p: esc((Fs.commerciaux[a.perso] || {})[niv]) }); });
+      if (tr.absents.length) cs.push(carte({ noir: true, k: "Non joué(s)", p: "<b>" + esc(tr.absents.map(nomPerso).join(", ")) + "</b> : les animateurs en ont-ils parlé ?" }));
+      return grille(cs, cs.length > 4 ? 3 : 2, "rep petit");
+    }
+    return carte({ cls: "grande", k: "La réponse attendue", p: esc(q.r) });
+  }
+  function diaposReprise(id, codeN) {
+    var R = (Fs.reprises || {})[id] || [], d = [];
+    R.forEach(function (q, i) {
+      var cle = id + "_" + i, vu = F.revele[cle];
+      d.push({ titre: titreReprise(id), sous: "Question " + (i + 1) + " sur " + R.length,
+        corps: vu ? reponseCorps(id, q) : '<div class="d-tirer"><button type="button" class="d-bgeant clair" data-rev="' + cle + '">Révéler la réponse attendue</button></div>',
+        bas: question("<b>Question :</b> " + esc(q.q)) });
+    });
+    if (codeN) d.push({ titre: titreReprise(id), sous: "Les points de scène, puis <b>le code de la suite</b>.",
+      corps: grille([carte({ cls: "scene-pts", k: "Points de scène", html: sceneHTML() }), carte({ noir: true, k: "Le code de la suite", t: "Code n° " + codeN, html: '<p class="c-p">Tapez-le dans le cadre noir « <b>Le formateur reprend la main</b> », en bas de votre écran.</p>' + btnCode(codeN, "Afficher le code") })], 2),
+      bas: barre("Rappel : un <b>PDF par étape</b>. Le code le télécharge s'il ne l'est pas encore.") });
+    return d;
+  }
+  function diaposPause(ph, x) {
+    return [{ cls: "noire", couv: '<div class="pause"><p class="cv-k">Pause obligatoire</p><p class="pz-t">Reprise à ' + hm(x.fin) + '</p><p class="cpt pz-c" data-fin="' + x.fin + '"></p><p class="pz-n">Vos écrans gardent votre travail. Au retour : le tirage de la réunion n° 1.</p></div>' }];
+  }
+  function diaposPalmares(ph, x) {
+    var corps;
+    if (!F.equipes.length) corps = carte({ k: "À faire", t: "Formez les équipes", p: "Onglet « Équipes »." });
+    else if (!F.palmVu) corps = '<div class="palm-in">' + grille(F.equipes.map(function (e, i) { return carte({ k: "Équipe " + (i + 1), html: '<label class="pin">Points de l\'ordinateur <input type="number" min="0" data-pc="' + (i + 1) + '" value="' + esc(F.pc[i + 1] || "") + '"></label><p class="c-p">+ ' + (F.scene[i + 1] || 0) + " points de scène</p>" }); }), Math.min(5, F.equipes.length), "petit") + '<div class="d-tirer"><button type="button" class="d-bgeant" data-palm>🏆 Révéler le classement</button></div></div>';
+    else corps = '<div id="palm" class="palm"></div><p class="d-refaire"><button type="button" data-palm-raz>Revenir à la saisie</button></p>';
+    return [{ titre: "Le palmarès", sous: "Les points de l'ordinateur <b>+</b> les points de scène.", corps: corps, bas: barre("Ouvrez l'étape <b>Bilan</b>, téléchargez le <b>PDF final</b> et envoyez-le à " + esc(D.email) + ".") }];
+  }
+  function classement() { return F.equipes.map(function (e, i) { var pc = +F.pc[i + 1] || 0, sc = F.scene[i + 1] || 0; return { i: i, pc: pc, sc: sc, t: pc + sc }; }).sort(function (a, b) { return b.t - a.t; }); }
+  function revelerPalmares(anime) {
+    var z = $("#palm"); if (!z) return;
+    var l = classement(), k = l.length - 1;
+    z.innerHTML = "";
+    function ligne(x, r) {
+      var li = document.createElement("div");
+      li.className = "pm" + (r === 0 ? " premier" : "");
+      li.innerHTML = '<span class="pm-r">' + (r + 1) + '</span><span class="pm-e"><b>Équipe ' + (x.i + 1) + '</b><span>' + esc(F.equipes[x.i].join(", ")) + '</span></span><span class="pm-t">' + x.t + ' pts<span>' + x.pc + " + " + x.sc + " de scène</span></span>";
+      return li;
+    }
+    if (!anime) { l.forEach(function (x, r) { z.appendChild(ligne(x, r)); }); return; }
+    (function suivant() {
+      if (k < 0 || !document.body.contains(z)) return;
+      z.insertBefore(ligne(l[k], k), z.firstChild); k--;
+      setTimeout(suivant, 900);
+    })();
+  }
+  function diaposDebrief() {
+    var L = D.debrief.lecons;
+    return [
+      { titre: "Ce qu'il faut retenir", sous: "Trois idées pour les <b>épreuves d'avril</b>.",
+        corps: grille(L.map(function (l, i) { return carte({ noir: i === 1, cls: "lecon", k: "À retenir", html: '<p class="gros">' + (i + 1) + '</p><p class="c-t">' + esc(l[0]) + '</p><p class="c-p">' + esc(l[1]) + "</p>" }); }), 3),
+        bas: question("<b>Question :</b> Laquelle de ces 3 idées avez-vous le mieux appliquée aujourd'hui ?") + barre("<b>Réponse :</b> notez-la dans votre PDF final : c'est une preuve pour votre dossier professionnel.") },
+      { titre: "La semaine des épreuves", sous: "Du <b>5 au 9 avril 2027</b> : deux épreuves, quatre rendez-vous, un seul cas.",
+        corps: '<table class="d-tab"><thead><tr><th>Jour</th><th>Épreuve</th><th>Ce qui se passe</th></tr></thead><tbody>' + D.debrief.avril.map(function (r) { return "<tr><td><b>" + esc(r[0]) + "</b></td><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>"; }).join("") + "</tbody></table>",
+        bas: question("<b>Question :</b> Le CV de votre candidat, vous le découvrez quand ?") + barre("<b>Réponse :</b> le jour J, tiré au sort juste avant vos 30 minutes de préparation.") }
+    ];
+  }
+  function diapoNotion(n) {
+    var N = D.notions[n], droite = [carte({ k: "Exemple", p: esc(N.ex) })];
+    if (N.tableau) droite = [carte({ cls: "tab", k: "En tableau", html: '<table class="d-tab petit"><thead><tr>' + N.tableau[0].map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" + N.tableau.slice(1).map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>" })];
+    return { notion: true, sec: N.ref, titre: N.titre, tag: N.ref.split(" · ")[0],
+      corps: '<div class="nt2">' + carte({ noir: true, cls: "notion", k: "Notion" + (N.dec ? " · découverte en avance" : ""), p: esc(N.clair) }) + '<div class="nt2-d">' + droite.join("") + "</div></div>",
+      bas: barre("<b>La phrase :</b> " + esc(N.phrase)) };
+  }
+  function diapos(ph, x, P) {
+    var t = ph.type;
+    if (t === "avant") return diaposAccueil(ph, x, P, true);
+    if (t === "lancement") return diaposAccueil(ph, x, P, false);
+    if (t === "travail" || t === "marge") return diaposTravail(ph, x, P);
+    if (t === "tirage") return (ph.rep ? diaposReprise(ph.rep, 0) : []).concat([diapoTirage(ph, x)]);
+    if (t === "scene") return diaposScene(ph, x);
+    if (t === "verdict") return diaposVerdict(ph, x);
+    if (t === "questions") return diaposQuestions(ph, x);
+    if (t === "reprise") return diaposReprise(ph.ev, ph.code);
+    if (t === "pause") return diaposPause(ph, x);
+    if (t === "palmares") return diaposPalmares(ph, x);
+    if (t === "debrief") return diaposDebrief();
+    return [{ couv: couverture("Merci à tous. Envoyez votre PDF final à " + esc(D.email) + ".") }];
   }
 
+  /* ---------- Assemblage d'une diapositive ---------- */
+  var LIGNES = '<svg class="d-lignes" viewBox="0 0 340 140" aria-hidden="true"><line x1="0" y1="100" x2="340" y2="0"/><line x1="93" y1="0" x2="0" y2="136"/></svg>';
+  function diapoHTML(d, i, n, ph, x) {
+    var pied = '<footer class="d-pied"><img class="d-logo" src="../cold-case-gifi/img/bf-conseil.png" alt="BF Conseil"><span class="d-nom">Belel HANACHI</span>' +
+      '<span class="d-tag">' + esc(d.tag || tagDe(ph.id)) + '</span><span class="d-hor">' + (x && x.fin > x.debut && !d.notion ? hm(x.debut) + " → " + hm(x.fin) + " · " : "") + '<span data-horloge></span>' + (x && x.fin > x.debut && !d.notion ? ' · reste <b data-fin="' + x.fin + '"></b>' : "") + '</span><span class="d-num">' + (n > 1 ? i + 1 + " / " + n : "") + "</span></footer>";
+    if (d.couv) return '<div class="diapo couverture ' + (d.cls || "") + '">' + d.couv + pied + "</div>";
+    var o = d.notion ? -1 : ongletDe(ph.id);
+    var sec = d.sec || nomGroupe(ph.id);
+    return '<div class="diapo ' + (d.cls || "") + '">' + LIGNES +
+      '<div class="d-haut"><span class="d-sec">' + esc(sec) + '</span><span class="d-ong">' + ONGLETS.map(function (t, k) { return '<span class="' + (k === o ? "on" : "") + '">' + t + "</span>"; }).join("") + "</span></div>" +
+      '<h1 class="d-titre">' + esc(d.titre) + "</h1>" + (d.sous ? '<p class="d-sous">' + d.sous + "</p>" : '<p class="d-sous vide"></p>') +
+      '<div class="d-corps">' + d.corps + "</div>" + (d.pills || "") + (d.bas ? '<div class="d-bas">' + d.bas + "</div>" : "") + pied + "</div>";
+  }
+  function echelle(cadre) {
+    if (!cadre) return;
+    var w = cadre.parentNode.clientWidth, h = cadre.parentNode.clientHeight, s = Math.min(w / 1600, h / 900);
+    cadre.style.width = 1600 * s + "px"; cadre.style.height = 900 * s + "px";
+    var dp = $(".diapo", cadre); if (dp) dp.style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", function () { $$(".cadre").forEach(echelle); });
+
   /* ---------- Rendu ---------- */
+  var sous = 0, derVue = null;
   function phaseParId(P, id) { for (var i = 0; i < P.tout.length; i++) if (P.tout[i].ph.id === id) return P.tout[i]; return null; }
   function rendre() {
     if (!Fs) return;
     var P = plan(), cur = courante(P), vue = apercu ? phaseParId(P, apercu) || cur : cur, ph = vue.ph;
-    $("#f-vue").innerHTML = (apercu ? '<p class="apercu">Aperçu de « ' + esc(ph.nom) + ' » · <button type="button" class="lien" data-apercu="">revenir à la phase en cours</button></p>' : "") + ecran(ph, vue, P);
-    majCadre(P, cur);
-    majHaut();
-  }
-  // Frise d'avancement, plan détaillé (tiroir) et points de scène
-  function majCadre(P, cur) {
-    $("#f-frise").innerHTML = friseHTML(P, cur);
+    if (derVue !== ph.id) { sous = 0; derVue = ph.id; }
+    var l = diapos(ph, vue, P);
+    sous = Math.max(0, Math.min(sous, l.length - 1));
+    var sc = $("#scene-d");
+    sc.innerHTML = '<div class="cadre">' + diapoHTML(l[sous], sous, l.length, ph, vue) + "</div>";
+    echelle($(".cadre", sc));
+    if (F.palmVu && $("#palm")) revelerPalmares(false);
+    $("#b-nav").textContent = l.length > 1 ? sous + 1 + " / " + l.length : "1 / 1";
+    $("#b-prec").disabled = sous === 0; $("#b-suiv").disabled = sous >= l.length - 1;
+    $("#b-phase").innerHTML = (apercu ? '<b>Aperçu</b> · ' + esc(ph.nom) + ' · <button type="button" class="lien" data-apercu="">revenir à la phase en cours</button>' : esc(cur.ph.nom));
     $("#f-plan").innerHTML = planHTML(P, cur);
     $("#f-scene").innerHTML = sceneHTML();
-    $(".f-main").classList.toggle("avec-plan", !!F.tiroir);
     $("#tiroir").hidden = !F.tiroir;
     $("#c-plan").setAttribute("aria-pressed", String(!!F.tiroir));
+    majHaut();
+  }
+  function changerDiapo(n) {
+    var P = plan(), cur = courante(P), vue = apercu ? phaseParId(P, apercu) || cur : cur;
+    var l = diapos(vue.ph, vue, P), nv = Math.max(0, Math.min(l.length - 1, sous + n));
+    if (nv !== sous) { sous = nv; rendre(); }
   }
   function planHTML(P, cur) {
     var h = '<ol class="tl">';
@@ -220,182 +443,57 @@
       return "<tr><th>Équipe " + (i + 1) + '</th><td class="sc-v">' + (F.scene[i + 1] || 0) + '</td><td><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="10">+10</button><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="20">+20</button><button type="button" class="sc-b" data-sc="' + (i + 1) + '" data-n="-10">−10</button></td></tr>';
     }).join("") + "</tbody></table></div>";
   }
-  function codeBouton(n) {
-    if (!n) return "";
-    return '<div class="code-zone"><button type="button" class="btn pri geant" data-code="' + n + '">🔑 Afficher le code de la suite (n° ' + n + ")</button></div>";
-  }
-  function notionsBoutons(ph) {
-    var l = notionsDe(ph); if (!l.length) return "";
-    return '<div class="f-panneau"><p class="lib-sec">Afficher une notion au tableau</p><div class="f-notions">' + l.map(function (n) { var N = D.notions[n]; return '<button type="button" class="btn' + (N.dec ? " dec" : "") + '" data-notion="' + n + '">' + esc(N.titre) + "</button>"; }).join("") + "</div></div>";
-  }
-  function listeCons(ph, titre) { var c = consignes(ph); return c.length ? (titre ? '<p class="lib-sec">' + titre + "</p>" : "") + '<ul class="f-cons">' + c.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""; }
-  function compteHTML(x) { return '<div class="f-compte"><span class="lib-sec">Temps restant</span><span class="fc-v" data-fin="' + x.fin + '"></span><span class="fc-f">fin à ' + hm(x.fin) + "</span></div>"; }
-  function enTete(ph, x) { return '<header class="f-tete"><div class="kick">' + (x.debut ? hm(x.debut) + " - " + hm(x.fin) : "") + '</div><h1 class="f-titre">' + esc(ph.nom) + "</h1></header>"; }
-  // Le programme de l'après-midi, en grandes étapes (heures recalculées si le plan bouge)
-  var GROUPES = [["lanc", "Accueil"], ["prep", "Préparer l'entretien"], ["e1", "Entretien n° 1"], ["e2", "Entretien n° 2"], ["ana", "Tableau d'analyse"], ["prepr", "Préparer la réunion"], ["pause", "Pause"], ["r1", "Réunion n° 1"], ["r2", "Réunion n° 2"], ["fin", "Palmarès et débrief"]];
-  function groupeDe(id) {
-    if (id === "point") return "r1";
-    if (id === "palm" || id === "debr") return "fin";
-    if (id === "anar") return "ana";
-    var m = /^(e1|e2|r1|r2)/.exec(id); return m ? m[1] : id;
-  }
-  function groupes(P) {
-    var l = GROUPES.map(function (g) { return { id: g[0], nom: g[1], debut: null, fin: null }; });
-    P.tout.forEach(function (x) { var g = l.filter(function (y) { return y.id === groupeDe(x.ph.id); })[0]; if (!g) return; if (g.debut == null || x.debut < g.debut) g.debut = x.debut; if (g.fin == null || x.fin > g.fin) g.fin = x.fin; });
-    return l;
-  }
-  function friseHTML(P, cur) {
-    var gc = groupeDe(cur.ph.id), t = now();
-    return '<ol class="ff">' + groupes(P).map(function (g) {
-      var etat = g.id === gc ? "cours" : g.fin <= t ? "passe" : "";
-      return '<li class="' + etat + '"><span class="ff-h">' + hm(g.debut) + '</span><span class="ff-n">' + esc(g.nom) + "</span></li>";
-    }).join("") + "</ol>";
-  }
-  function accueilHTML(ph, P, avant) {
-    var regles = ["Une équipe = un ordinateur, 3 personnes au plus.", "Un code projeté ici ouvre chaque étape.", "Un PDF à la fin de chaque étape.", "Au tirage, chacun peut passer : recruteur, candidat, animateur, commercial.", "Les cartes secrètes ne se montrent pas.", "Les fiches notions donnent le cours pour rédiger."];
-    // le programme est dans la frise du haut : pas de doublon ici, pour tout faire tenir sur un écran
-    var h = '<div class="af">' +
-      '<div class="af-hero"><div class="kick">RDDC 2027 · Bloc 3 · Manager les équipes commerciales · Épreuves E1 et E2</div><h1 class="af-titre">Securitas, agence Est lyonnais</h1><p class="af-sous">Recruter, puis animer : un après-midi pour s\'entraîner aux deux épreuves, sur un même cas.</p>' +
-      (avant ? '<p class="af-debut">L\'atelier commence à ' + hm(aHeure(F.debut)) + "</p>" : "") + "</div>" +
-      '<div class="af-cartes">' +
-      '<section class="af-carte"><p class="lib-sec">Votre mission</p><p>' + esc(D.cas.vous) + '</p><p class="af-avril"><b>En avril, à l\'examen :</b> E1, un entretien de recrutement de 20 minutes ; E2, une réunion d\'équipe de 20 minutes, à trois.</p></section>' +
-      '<section class="af-carte"><p class="lib-sec">Les règles</p><ul class="af-regles">' + regles.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></section>" +
-      "</div>" +
-      '<div class="af-eq"><p class="lib-sec">Les équipes · choisissez votre numéro sur votre écran</p>' + equipesHTML() + "</div>" +
-      '<div class="af-bas' + (avant ? " seul" : "") + '">' + lienHTML() + (avant ? "" : codeBouton(ph.code)) + "</div>" +
-      "</div>";
-    return h;
-  }
-  function ecran(ph, x, P) {
-    if (ph.type === "avant") return accueilHTML(ph, P, true);
-    if (ph.type === "lancement") return accueilHTML(ph, P, false);
-    var h = enTete(ph, x);
-    if (ph.type === "travail" || ph.type === "marge") {
-      h += '<div class="f-grille"><div>' + listeCons(ph, "Ce que vous faites") + (ph.type === "marge" ? '<p class="f-grand">En avance : missions bonus (onglet « + » de vos écrans), 20 points chacune.</p>' : "") + "</div><div>" + compteHTML(x) +
-        (ph.id === "prepr" ? '<p><button type="button" class="btn grand" data-bn>📰 Afficher la Breaking news</button></p>' : "") + notionsBoutons(ph) + "</div></div>";
-    } else if (ph.type === "tirage") {
-      if (ph.rep) h += '<div class="f-grille"><div>' + repriseHTML(ph.rep) + '</div><div class="f-droite">' + codeBouton(ph.code) + listeCons(ph, "Ensuite") + "</div></div>" + tirageHTML(ph.ev);
-      else h += listeCons(ph) + tirageHTML(ph.ev) + codeBouton(ph.code);
-    } else if (ph.type === "scene") {
-      h += '<div class="f-grille scene"><div><div class="f-chrono" data-fin="' + x.fin + '"></div>' + listeCons(ph) + "</div><div>" + tirageHTML(ph.ev) + "</div></div>";
-    } else if (ph.type === "verdict" || ph.type === "questions") {
-      h += '<div class="f-grille"><div>' + listeCons(ph, "Ce que vous faites") + "</div><div>" + compteHTML(x) + notionsBoutons(ph) + "</div></div>";
-    } else if (ph.type === "reprise") {
-      h += '<p class="f-grand">Je reprends la main : 2 ou 3 questions, puis le code de la suite.</p><div class="f-grille"><div>' + repriseHTML(ph.ev) + '</div><div class="f-droite">' + codeBouton(ph.code) + '<div class="f-panneau no-proj"><p class="lib-sec">Points de scène</p>' + sceneHTML() + "</div>" + notionsBoutons(ph) + "</div></div>";
-    } else if (ph.type === "pause") {
-      h = '<div class="f-pause"><p class="kick">Pause obligatoire</p><p class="fp-t">Reprise à ' + hm(aHeure(D.plan.pause_fin)) + '</p><p class="f-pause-c" data-fin="' + x.fin + '"></p><p class="fp-n">Vos écrans gardent votre travail. Au retour : tirage de la réunion n° 1.</p></div>';
-    } else if (ph.type === "palmares") {
-      h += '<div class="f-grille"><div>' + listeCons(ph) + palmaresHTML() + '</div><div><div class="f-panneau no-proj"><p class="lib-sec">Points de scène</p>' + sceneHTML() + "</div></div></div>";
-    } else if (ph.type === "debrief") {
-      h += debriefHTML();
-    } else if (ph.type === "fin") {
-      h += '<p class="f-grand">Merci à tous. Pensez à envoyer votre PDF final à ' + esc(D.email) + ".</p>";
-    }
-    return h;
-  }
-  function lienHTML() {
-    var u = location.href.replace(/formateur\.html.*$/, "").replace(/[?#].*$/, "");
-    return '<div class="f-lien"><span class="lib-sec">Le lien des équipes</span><b>' + esc(u) + "</b></div>";
-  }
-  function equipesHTML() {
-    if (!F.equipes.length) return '<p class="note no-proj">Équipes pas encore formées : onglet « Équipes ».</p>';
-    return '<div class="f-eqs">' + F.equipes.map(function (e, i) { return '<div class="f-eq"><span class="f-eq-n">Équipe ' + (i + 1) + '</span><span class="f-eq-m">' + e.map(function (n) { return '<span class="' + (present(n) ? "" : "absent") + '">' + esc(n) + "</span>"; }).join("") + "</span></div>"; }).join("") + "</div>";
-  }
-  function repriseHTML(id) {
-    var R = (Fs.reprises || {})[id] || [];
-    return '<ol class="rp">' + R.map(function (q, i) {
-      var cle = id + "_" + i, vu = F.revele[cle], rep = q.r;
-      if (rep === "PROFIL") rep = profilReponse(id);
-      if (rep === "COMMERCIAUX") rep = commerciauxReponse(id);
-      return '<li><p class="rp-q">' + esc(q.q) + "</p>" + (vu ? '<div class="rp-r">' + rep + "</div>" : '<p class="no-proj-btn"><button type="button" class="btn petit" data-rev="' + cle + '">Révéler la réponse attendue</button></p>') + "</li>";
-    }).join("") + "</ol>";
-  }
-  function profilReponse(ev) {
-    var t = F.tirages[ev];
-    if (!t) return "<p>Pas de tirage enregistré pour cet entretien.</p>";
-    var i = t.cand.profil, Z = Fs.profils[i];
-    return "<p><b>" + esc(D.profils[i].nom) + " : " + esc(D.cas_particuliers[Fs.cas_profil[i]]) + ".</b> " + esc(Z.secret) + "</p><p><b>Le bon réflexe :</b> " + esc(Z.reflexe) + "</p>";
-  }
-  function commerciauxReponse(ev) {
-    var t = F.tirages[ev];
-    if (!t) return "<p>Pas de tirage enregistré pour cette réunion.</p>";
-    var niv = ev === "r1" ? "n1" : "n2";
-    return "<ul>" + t.acteurs.map(function (a) { return "<li><b>" + esc(nomPerso(a.perso)) + "</b> (" + esc(a.nom) + ") : " + esc((Fs.commerciaux[a.perso] || {})[niv]) + "</li>"; }).join("") + (t.absents.length ? "<li>Non joués : " + esc(t.absents.map(nomPerso).join(", ")) + " : les animateurs en ont-ils parlé ?</li>" : "") + "</ul>";
-  }
-  function palmaresHTML() {
-    if (!F.equipes.length) return "";
-    var h = '<div class="palm-saisie no-proj">' + F.equipes.map(function (e, i) { return '<label>Équipe ' + (i + 1) + ' : points de l\'ordinateur <input type="number" min="0" data-pc="' + (i + 1) + '" value="' + esc(F.pc[i + 1] || "") + '"></label>'; }).join("") + "</div>";
-    h += '<p><button type="button" class="btn pri geant" data-palm>🏆 Révéler le classement</button></p><div id="palm"></div>';
-    return h;
-  }
-  function revelerPalmares() {
-    var l = F.equipes.map(function (e, i) { var pc = +F.pc[i + 1] || 0, sc = F.scene[i + 1] || 0; return { i: i, pc: pc, sc: sc, t: pc + sc }; }).sort(function (a, b) { return b.t - a.t; });
-    var z = $("#palm"); if (!z) return;
-    z.innerHTML = '<ol class="palm"></ol>';
-    var ol = $("ol", z), k = l.length - 1;
-    // du dernier au premier, une équipe toutes les 0,8 s, chacune ajoutée au-dessus
-    (function suivant() {
-      if (k < 0 || !document.body.contains(ol)) return;
-      var x = l[k], li = document.createElement("li");
-      li.innerHTML = '<span class="pm-r">' + (k + 1) + '</span><b>Équipe ' + (x.i + 1) + '</b> <span class="pm-n">' + esc(F.equipes[x.i].join(", ")) + '</span><span class="pm-t">' + x.t + ' pts</span><span class="pm-d">' + x.pc + " + " + x.sc + " de scène</span>";
-      if (k === 0) li.className = "premier";
-      ol.insertBefore(li, ol.firstChild); k--;
-      setTimeout(suivant, 800);
-    })();
-  }
-  function debriefHTML() {
-    return '<div class="lecons">' + D.debrief.lecons.map(function (l, i) { return '<div class="lecon"><span class="lc-n">' + (i + 1) + "</span><b>" + esc(l[0]) + "</b><p>" + esc(l[1]) + "</p></div>"; }).join("") + "</div>" +
-      '<h2 class="h-sec mt">En avril, la semaine des épreuves</h2><table class="cc"><tbody>' + D.debrief.avril.map(function (r) { return "<tr><td><b>" + esc(r[0]) + "</b></td><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>"; }).join("") + "</tbody></table>";
-  }
   function majHaut() {
     var P = plan(), cur = courante(P), t = now(), suiv = null;
     for (var i = 0; i < P.tout.length; i++) if (P.tout[i].debut > t) { suiv = P.tout[i]; break; }
-    $("#h-heure").textContent = hms(t);
-    $("#h-phase").textContent = cur.ph.nom;
-    var r = cur.fin - t;
-    $("#h-reste").textContent = r > 0 ? C.mmss(r) : "";
-    $("#h-reste").classList.toggle("urgent", r < 60000 && r > 0);
-    $("#h-suiv").textContent = suiv ? "Ensuite, à " + hm(suiv.debut) + " : " + suiv.ph.nom : "";
+    $$("[data-horloge]").forEach(function (el) { el.textContent = hms(t); });
     $$("[data-fin]").forEach(function (el) { var f = +el.getAttribute("data-fin"), rr = f - t; el.textContent = rr > 0 ? C.mmss(rr) : "Temps écoulé"; el.classList.toggle("urgent", rr < 60000); });
-    // changement de phase : on redessine
-    if (majHaut.der !== cur.ph.id) { majHaut.der = cur.ph.id; if (!apercu) { rendreSansHaut(); } }
-    // la Breaking news à 15 minutes de la préparation de réunion
+    var r = cur.fin - t;
+    $("#b-reste").textContent = r > 0 ? C.mmss(r) : "";
+    $("#b-suiv").textContent = suiv ? "Ensuite, à " + hm(suiv.debut) + " : " + suiv.ph.nom : "";
+    if (majHaut.der !== cur.ph.id) { majHaut.der = cur.ph.id; if (!apercu) rendre(); }
     if (cur.ph.id === "prepr" && cur.ph.bn && !F.bnvu && t - cur.debut >= cur.ph.bn * 60000) { F.bnvu = true; sauver(); montrerBN(); }
   }
-  function rendreSansHaut() { var P = plan(), cur = courante(P); $("#f-vue").innerHTML = ecran(cur.ph, cur, P); majCadre(P, cur); }
 
-  /* ---------- Superpositions : notion, code, Breaking news ---------- */
-  function over(html, cls) {
+  /* ---------- Superpositions en diapositive : notion, code, Breaking news ---------- */
+  function overDiapo(d, ph) {
     var o = document.createElement("div");
-    o.className = "over " + (cls || ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
-    o.innerHTML = '<div class="over-boite">' + html + '<p class="no-proj-btn"><button type="button" class="btn pri" data-fermer>Fermer</button></p></div>';
-    document.body.appendChild(o); $("[data-fermer]", o).focus();
+    o.className = "over-d"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+    o.innerHTML = '<button type="button" class="over-x" data-fermer aria-label="Fermer">✕ Fermer (Échap)</button><div class="cadre">' + diapoHTML(d, 0, 1, ph || { id: "lanc" }, null) + "</div>";
+    document.body.appendChild(o); echelle($(".cadre", o)); $("[data-fermer]", o).focus();
+    majHaut();
     function fermer() { o.remove(); }
-    o.addEventListener("click", function (ev) { if (ev.target === o || ev.target.hasAttribute("data-fermer")) fermer(); });
+    o.addEventListener("click", function (ev) { if (ev.target.closest("[data-fermer]")) fermer(); });
     o.addEventListener("keydown", function (ev) { if (ev.key === "Escape") fermer(); });
   }
-  function notionCarte(n) {
-    var N = D.notions[n];
-    var h = '<div class="kick">' + esc(N.ref) + (N.dec ? " · notion découverte en avance" : "") + "</div><h2>" + esc(N.titre) + '</h2><div class="nt-bloc"><span class="nt-lab">En clair</span><p>' + esc(N.clair) + "</p></div>";
-    if (N.tableau) h += '<table class="cc"><thead><tr>' + N.tableau[0].map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" + N.tableau.slice(1).map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
-    return h + '<div class="nt-bloc"><span class="nt-lab">Exemple</span><p>' + esc(N.ex) + '</p></div><div class="nt-bloc phrase"><span class="nt-lab">La phrase à compléter</span><p>' + esc(N.phrase) + "</p></div>";
+  function montrerNotion(n) { overDiapo(diapoNotion(n)); }
+  function montrerCode(n) {
+    F.codes[n] = now(); sauver();
+    overDiapo({ titre: "Le code de la suite", sous: "Code n° " + n + " sur 8", tag: "Code n° " + n,
+      corps: '<div class="code-c">' + carte({ noir: true, cls: "code", k: "Tapez ce code", html: '<p class="code-g">' + esc(Fs.codes[n - 1]) + "</p>" }) + "</div>",
+      bas: barre("Dans le cadre noir « <b>Le formateur reprend la main</b> », en bas de votre écran. Le PDF de l'étape se télécharge s'il ne l'est pas encore.") }, { id: "code" });
   }
   function montrerBN() {
-    over('<div class="bk-bandeau grand">BREAKING NEWS</div><h2>« ' + esc(D.bn.titre) + " »</h2><p>" + esc(D.bn.texte) + '</p><p class="bk-q"><b>Sur vos écrans :</b> ' + esc(D.bn.question) + "</p>", "f-bn");
+    overDiapo({ sec: "Breaking news · " + hm(now()), titre: "L'objectif du 4e trimestre", tag: "Breaking news",
+      corps: '<div class="nt2">' + carte({ noir: true, cls: "bn", k: "Breaking news", t: "780 k€", p: "objectif de l'agence pour le <b>4e trimestre</b>, contre 730 k€ au 3e (<b>+7 %</b>)." }) + '<div class="nt2-d">' + carte({ k: "Ce que dit la direction régionale", p: esc(D.bn.texte) }) + "</div></div>",
+      bas: barre("<b>Sur vos écrans :</b> " + esc(D.bn.question)) }, { id: "prepr" });
   }
 
   /* ---------- Événements ---------- */
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("button"); if (!b || !Fs) return;
     if (b.hasAttribute("data-apercu")) { var id = b.getAttribute("data-apercu"); apercu = id && id !== courante(plan()).ph.id ? id : null; rendre(); return; }
-    if (b.hasAttribute("data-notion")) { over(notionCarte(b.getAttribute("data-notion")), "f-notion"); return; }
-    if (b.hasAttribute("data-code")) { var n = +b.getAttribute("data-code"); F.codes[n] = now(); sauver(); over('<p class="kick">Code de la suite n° ' + n + '</p><p class="code-geant">' + esc(Fs.codes[n - 1]) + '</p><p class="f-grand">Tapez-le dans le cadre noir « Le formateur reprend la main », en bas de votre écran.</p>', "f-code"); return; }
+    if (b.hasAttribute("data-notion")) { montrerNotion(b.getAttribute("data-notion")); return; }
+    if (b.hasAttribute("data-code")) { montrerCode(+b.getAttribute("data-code")); return; }
     if (b.hasAttribute("data-rev")) { F.revele[b.getAttribute("data-rev")] = true; sauver(); rendre(); return; }
     if (b.hasAttribute("data-tirer")) { var e = b.getAttribute("data-tirer"); if (F.tirages[e] && !confirm("Refaire le tirage ? Le précédent sera remplacé.")) return; if (e[0] === "e") tirerEntretien(e); else tirerReunion(e); return; }
     if (b.hasAttribute("data-sc")) { var k = b.getAttribute("data-sc"); F.scene[k] = (F.scene[k] || 0) + +b.getAttribute("data-n"); sauver(); $$(".sc-zone").forEach(function (z) { z.outerHTML = sceneHTML(); }); return; }
-    if (b.id === "c-plan") { F.tiroir = !F.tiroir; sauver(); rendre(); return; }
-    if (b.hasAttribute("data-palm")) { revelerPalmares(); return; }
+    if (b.hasAttribute("data-palm")) { F.palmVu = true; sauver(); rendre(); $("#palm").innerHTML = ""; revelerPalmares(true); return; }
+    if (b.hasAttribute("data-palm-raz")) { F.palmVu = false; sauver(); rendre(); return; }
     if (b.hasAttribute("data-bn")) { montrerBN(); return; }
+    if (b.id === "c-plan") { F.tiroir = !F.tiroir; sauver(); rendre(); return; }
+    if (b.id === "b-prec") { changerDiapo(-1); return; }
+    if (b.id === "b-suiv") { changerDiapo(1); return; }
     if (b.id === "c-plus") { ajuster(2); return; }
     if (b.id === "c-moins") { ajuster(-2); return; }
     if (b.id === "c-fin") { terminer(); return; }
@@ -406,6 +504,34 @@
     var el = ev.target;
     if (el.hasAttribute("data-pc")) { F.pc[el.getAttribute("data-pc")] = el.value; sauver(); }
   });
+  // Flèches, Page suivante / précédente (télécommande), Espace : changer de diapositive
+  document.addEventListener("keydown", function (ev) {
+    if (!Fs || $("#o-atelier").hidden || $(".over-d")) return;
+    var tg = ev.target.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
+    if (ev.key === "ArrowRight" || ev.key === "PageDown" || ev.key === " ") { changerDiapo(1); ev.preventDefault(); }
+    else if (ev.key === "ArrowLeft" || ev.key === "PageUp") { changerDiapo(-1); ev.preventDefault(); }
+  });
+  // La barre de commande s'efface après 3 secondes sans bouger la souris (comme en diaporama)
+  var tBarre = null;
+  function montrerBarre() {
+    var b = $("#barre"); if (!b) return;
+    b.classList.remove("cache"); clearTimeout(tBarre);
+    tBarre = setTimeout(function () { if (!$("#o-atelier").hidden && !F.tiroir && !b.matches(":hover")) b.classList.add("cache"); }, 3000);
+  }
+  document.addEventListener("mousemove", montrerBarre);
+  document.addEventListener("keydown", montrerBarre);
+
+  /* ---------- Onglets : atelier, équipes, notions, réglages ---------- */
+  function onglet(id) {
+    $$("[data-onglet]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-onglet") === id)); });
+    $$(".onglet").forEach(function (o) { o.hidden = o.id !== "o-" + id; });
+    document.body.classList.toggle("en-page", id !== "atelier");
+    if (id === "equipes") rendreEquipes();
+    if (id === "notions") $("#o-notions").innerHTML = '<h1 class="f-titre">Les notions du cours</h1><p class="note">Cliquez : la notion s\'affiche en diapositive.</p><div class="f-notions grandes">' + Object.keys(D.notions).map(function (n) { var N = D.notions[n]; return '<button type="button" class="btn' + (N.dec ? " dec" : "") + '" data-notion="' + n + '">' + esc(N.titre) + '<small>' + esc(N.ref) + "</small></button>"; }).join("") + "</div>";
+    if (id === "reglages") rendreReglages();
+    if (id === "atelier") rendre();
+    montrerBarre();
+  }
   // Le temps gagné va à la prochaine phase de travail du même bloc (analyse, préparation de réunion, palmarès)
   function donner(P, cur, min) {
     var bloc = P.A.l.indexOf(cur) >= 0 ? P.A.l : P.B.l, i = bloc.indexOf(cur);
@@ -432,16 +558,6 @@
     if (a) alerte(Math.round(gagne) + " minute(s) gagnée(s), ajoutée(s) à « " + a + " ».");
   }
   function alerte(t) { var a = $("#alerte"); a.textContent = t; a.hidden = false; clearTimeout(alerte.m); alerte.m = setTimeout(function () { a.hidden = true; }, 6000); }
-
-  /* ---------- Onglets : atelier, équipes, notions, réglages ---------- */
-  function onglet(id) {
-    $$("[data-onglet]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-onglet") === id)); });
-    $$(".onglet").forEach(function (o) { o.hidden = o.id !== "o-" + id; });
-    if (id === "equipes") rendreEquipes();
-    if (id === "notions") $("#o-notions").innerHTML = '<h1 class="f-titre">Les notions du cours</h1><div class="f-notions grandes">' + Object.keys(D.notions).map(function (n) { var N = D.notions[n]; return '<button type="button" class="btn' + (N.dec ? " dec" : "") + '" data-notion="' + n + '">' + esc(N.titre) + '<small>' + esc(N.ref) + "</small></button>"; }).join("") + "</div>";
-    if (id === "reglages") rendreReglages();
-    if (id === "atelier") rendre();
-  }
   function rendreEquipes() {
     var h = '<h1 class="f-titre">Les équipes</h1><div class="f-deux"><div><h2 class="h-sec">1. La liste de la classe</h2><p class="note">Un prénom (et l\'initiale du nom) par ligne.</p><textarea id="e-noms" rows="16">' + esc(F.noms.join("\n")) + '</textarea><p><button type="button" class="btn" id="e-enr">Enregistrer la liste</button></p></div>' +
       '<div><h2 class="h-sec">2. Les présents</h2><p class="note">Décochez les absents. Un absent n\'est jamais tiré au sort ; les équipes ne changent pas en cours de route.</p><div class="pres">' + F.noms.map(function (n) { return '<label class="coche"><input type="checkbox" data-pres="' + esc(n) + '"' + (present(n) ? " checked" : "") + "> " + esc(n) + "</label>"; }).join("") + "</div>" +
@@ -493,6 +609,6 @@
   });
   try { var mem = sessionStorage.getItem(D.prefixe + "fc"); if (mem) ouvrir(mem); } catch (e) {}
   if (!SEC.f) $("#porte-m").textContent = "Le fichier secret n'est pas chargé : rechargez la page (F5).";
-  setInterval(function () { if (Fs && !$("#appli").hidden && !$("#o-atelier").hidden) majHaut(); }, VIT > 1 ? 250 : 1000);
-  window.RDS_F = { etat: function () { return F; }, plan: plan, courante: function () { return courante(plan()); } };
+  setInterval(function () { if (Fs && !$("#appli").hidden) majHaut(); }, VIT > 1 ? 250 : 1000);
+  window.RDS_F = { etat: function () { return F; }, plan: plan, courante: function () { return courante(plan()); }, diapo: changerDiapo };
 })();
